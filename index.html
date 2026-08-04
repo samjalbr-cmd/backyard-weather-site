@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Backyard Weather — your weather station, in detail</title>
+<meta name="description" content="Live conditions, decades of history, and alerts for your backyard weather station, local airport, or tide gauge. iPhone, Apple Watch, and widgets." />
+<link rel="apple-touch-icon" href="assets/icon-180.png" />
+<link rel="icon" href="assets/icon-180.png" />
+<style>
+  /* ──────────────────────────────────────────────────────────
+     Palette taken from the app itself, not invented for the web.
+     The midnight navy is the app's background; the spectral ramp
+     blue → cyan → green → yellow → orange is the temperature scale
+     used everywhere in the app and drawn through the app icon.
+     ────────────────────────────────────────────────────────── */
+  :root {
+    --navy-900: #050a1c;
+    --navy-800: #0a1230;
+    --navy-700: #0f1b43;
+    --card:     #161a24;
+    --card-2:   #1d222e;
+    --border:   #262c3a;
+    --text:     #f2f4f9;
+    --muted:    #98a0b8;
+    --accent:   #3d9bff;
+
+    /* The temperature ramp. Same order as the app's Classic scale. */
+    --t-cold:  #2f7ff0;
+    --t-cool:  #23c9d6;
+    --t-mild:  #46d67f;
+    --t-warm:  #f5d020;
+    --t-hot:   #f79420;
+    --t-vhot:  #ef4a3c;
+    --spectral: linear-gradient(90deg, var(--t-cold), var(--t-cool), var(--t-mild), var(--t-warm), var(--t-hot));
+
+    --radius: 18px;
+    --maxw: 1080px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--navy-900);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+
+  /* ── Nav ── */
+  nav {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(5, 10, 28, .78);
+    backdrop-filter: saturate(180%) blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    max-width: var(--maxw); margin: 0 auto; padding: 10px 24px;
+    display: flex; align-items: center; gap: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; font-weight: 640; color: var(--text); font-size: 1rem; }
+  .brand:hover { text-decoration: none; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; display: block; }
+  .nav-links { margin-left: auto; display: flex; gap: 22px; font-size: .93rem; }
+  .nav-links a { color: var(--muted); }
+  .nav-links a:hover { color: var(--text); text-decoration: none; }
+  @media (max-width: 640px) { .nav-links a.hide-sm { display: none; } }
+
+  /* ── Hero ──
+     The glow behind the icon mirrors the icon's own bloom on dark. */
+  header {
+    position: relative; text-align: center;
+    padding: 84px 0 72px;
+    background:
+      radial-gradient(900px 420px at 50% -8%, rgba(61,155,255,.22), transparent 70%),
+      linear-gradient(180deg, var(--navy-800), var(--navy-900) 78%);
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .hero-icon {
+    width: 128px; height: 128px; border-radius: 29px; display: block; margin: 0 auto 28px;
+    box-shadow: 0 20px 60px rgba(47,127,240,.35), 0 0 0 1px rgba(255,255,255,.06);
+  }
+  h1 {
+    font-size: clamp(2.1rem, 5.6vw, 3.25rem); line-height: 1.08;
+    letter-spacing: -.025em; font-weight: 700; margin-bottom: 18px;
+  }
+  /* The warm end of the ramp, for the phrase the eye should land on. */
+  h1 .grad {
+    background: linear-gradient(90deg, var(--t-mild), var(--t-warm) 55%, var(--t-hot));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lede { color: var(--muted); font-size: clamp(1.02rem, 2vw, 1.18rem); max-width: 610px; margin: 0 auto; }
+  .pills { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin-top: 30px; }
+  .pill {
+    font-size: .82rem; color: var(--muted);
+    border: 1px solid var(--border); background: rgba(255,255,255,.03);
+    padding: 6px 14px; border-radius: 999px;
+  }
+  /* A thin spectral rule under the hero — the app's scale as a divider. */
+  .ramp { height: 3px; background: var(--spectral); }
+
+  /* ── Sections ── */
+  section { padding: 62px 0; }
+  section + section { border-top: 1px solid var(--border); }
+  h2 { font-size: clamp(1.4rem, 3vw, 1.85rem); letter-spacing: -.02em; font-weight: 660; margin-bottom: 10px; }
+  .section-lede { color: var(--muted); max-width: 640px; margin-bottom: 34px; }
+
+  /* ── Feature cards ── */
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px; position: relative; overflow: hidden;
+  }
+  /* Each card wears one stop of the temperature scale. */
+  .card::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 2px;
+    background: var(--stop, var(--accent)); opacity: .85;
+  }
+  .card .ico { font-size: 22px; margin-bottom: 13px; display: block; }
+  .card h3 { font-size: 1.03rem; font-weight: 640; margin-bottom: 6px; }
+  .card p { color: var(--muted); font-size: .94rem; }
+
+  /* ── Screenshots ── */
+  .shots {
+    display: grid; gap: 22px; margin-top: 8px;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  }
+  .shot { text-align: center; }
+  .shot img {
+    width: 100%; max-width: 300px; height: auto; display: block; margin: 0 auto 14px;
+    border-radius: 14px; border: 1px solid var(--border);
+    box-shadow: 0 18px 44px rgba(0,0,0,.45);
+  }
+  .shot p { color: var(--muted); font-size: .9rem; }
+
+  /* ── Station types ── */
+  .stations { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); }
+  .station { border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; background: var(--card); }
+  .station .tag {
+    display: inline-block; font-size: .7rem; letter-spacing: .06em; text-transform: uppercase;
+    font-weight: 640; padding: 3px 9px; border-radius: 6px; margin-bottom: 11px;
+  }
+  .tag.personal { color: var(--t-warm); background: rgba(245,208,32,.12); }
+  .tag.public   { color: var(--t-cool); background: rgba(35,201,214,.12); }
+  .station h3 { font-size: 1rem; margin-bottom: 6px; }
+  .station p { color: var(--muted); font-size: .92rem; }
+
+  /* ── FAQ ── */
+  details {
+    border: 1px solid var(--border); border-radius: 13px;
+    background: var(--card); padding: 0 20px; margin-bottom: 10px;
+  }
+  details[open] { background: var(--card-2); }
+  summary {
+    cursor: pointer; padding: 16px 0; font-weight: 560; list-style: none;
+    display: flex; align-items: center; gap: 11px;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "+"; color: var(--accent); font-weight: 700; width: 15px; flex: none; }
+  details[open] summary::before { content: "−"; }
+  details p { color: var(--muted); padding: 0 0 16px 26px; font-size: .94rem; }
+  details p + p { padding-top: 0; }
+
+  /* ── Contact ── */
+  .contact {
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 34px 28px; text-align: center; position: relative; overflow: hidden;
+    background: linear-gradient(180deg, var(--navy-700), var(--card));
+  }
+  .contact::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--spectral); }
+  .contact h3 { font-size: 1.15rem; margin-bottom: 8px; }
+  .contact p { color: var(--muted); margin-bottom: 20px; }
+  .btn {
+    display: inline-block; background: var(--accent); color: #fff;
+    padding: 12px 24px; border-radius: 11px; font-weight: 580; font-size: .95rem;
+  }
+  .btn:hover { text-decoration: none; opacity: .92; }
+
+  /* ── Footer ── */
+  footer { border-top: 1px solid var(--border); padding: 30px 0 50px; color: var(--muted); font-size: .9rem; }
+  .foot-inner { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .foot-links { margin-left: auto; display: flex; gap: 18px; }
+  @media (max-width: 560px) { .foot-links { margin-left: 0; } }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="brand" href="#top"><img src="assets/icon-dark.png" alt="" /> Backyard Weather</a>
+    <div class="nav-links">
+      <a class="hide-sm" href="#features">Features</a>
+      <a class="hide-sm" href="#stations">Stations</a>
+      <a href="#faq">Help</a>
+      <a href="privacy.html">Privacy</a>
+    </div>
+  </div>
+</nav>
+
+<header id="top">
+  <div class="wrap">
+    <img class="hero-icon" src="assets/icon-dark.png" alt="Backyard Weather app icon" />
+    <h1>Your weather station,<br /><span class="grad">in detail.</span></h1>
+    <p class="lede">
+      Live conditions, years of history, and alerts that matter — for the station in your
+      garden, the airport down the road, or the tide gauge on the coast.
+    </p>
+    <div class="pills">
+      <span class="pill">iPhone</span>
+      <span class="pill">Apple Watch</span>
+      <span class="pill">Home &amp; Lock Screen widgets</span>
+    </div>
+  </div>
+</header>
+<div class="ramp"></div>
+
+<main>
+
+<section id="features">
+  <div class="wrap">
+    <h2>What it does</h2>
+    <p class="section-lede">
+      Built for people who actually read their data — not a forecast app with a thermometer on it.
+    </p>
+    <div class="grid">
+      <div class="card" style="--stop: var(--t-cold)">
+        <span class="ico">🌡️</span>
+        <h3>Live conditions</h3>
+        <p>Temperature, feels-like, humidity, dew point, wind and gusts, pressure, UV, visibility and rainfall — whatever your station reports.</p>
+      </div>
+      <div class="card" style="--stop: var(--t-cool)">
+        <span class="ico">📈</span>
+        <h3>Charts that read well</h3>
+        <p>Colour-graded graphs for the last 24 hours, the last six months, or a whole year, with the period average marked.</p>
+      </div>
+      <div class="card" style="--stop: var(--t-mild)">
+        <span class="ico">🗓️</span>
+        <h3>History and records</h3>
+        <p>A calendar heatmap of every day, the hottest and coldest on record for each date, and how this year compares with the ones before it.</p>
+      </div>
+      <div class="card" style="--stop: var(--t-warm)">
+        <span class="ico">🔔</span>
+        <h3>Alerts worth having</h3>
+        <p>Frost, heat, high wind, heavy rain — plus rate alerts for pressure falling, temperature swinging, or a station going quiet.</p>
+      </div>
+      <div class="card" style="--stop: var(--t-hot)">
+        <span class="ico">⌚</span>
+        <h3>On your wrist</h3>
+        <p>Current conditions and graphs on Apple Watch, with complications for the faces you actually use.</p>
+      </div>
+      <div class="card" style="--stop: var(--t-vhot)">
+        <span class="ico">🎨</span>
+        <h3>Colour themes</h3>
+        <p>Nine ways to colour your data, from a classic spectral scale to muted single-hue palettes. Three are free.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="screens">
+  <div class="wrap">
+    <h2>A look at it</h2>
+    <p class="section-lede">The same readings on your phone, your Home Screen, and your wrist.</p>
+    <div class="shots">
+      <div class="shot">
+        <img src="assets/shot-graphs.png" alt="Pressure and precipitation graphs over a week" loading="lazy" />
+        <p>Daily and weekly graphs for every metric</p>
+      </div>
+      <div class="shot">
+        <img src="assets/shot-widgets.png" alt="Home Screen widgets showing current conditions and trend graphs" loading="lazy" />
+        <p>Widgets for current conditions and trends</p>
+      </div>
+      <div class="shot">
+        <img src="assets/shot-watch.png" alt="Apple Watch showing current temperature and conditions" loading="lazy" />
+        <p>Your station on Apple Watch</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="stations">
+  <div class="wrap">
+    <h2>Four kinds of station</h2>
+    <p class="section-lede">
+      Add as many as you like and switch between them. Airport and tide stations work
+      straight away with no account or key of your own.
+    </p>
+    <div class="stations">
+      <div class="station">
+        <span class="tag personal">Personal</span>
+        <h3>Weather Underground</h3>
+        <p>Your own PWS, using your Weather Underground station ID and API key.</p>
+      </div>
+      <div class="station">
+        <span class="tag personal">Personal</span>
+        <h3>Davis WeatherLink</h3>
+        <p>Davis hardware through WeatherLink, using your API key and secret.</p>
+      </div>
+      <div class="station">
+        <span class="tag public">Public</span>
+        <h3>Airport (METAR)</h3>
+        <p>Any reporting airport worldwide. Records for these often reach back to the 1940s.</p>
+      </div>
+      <div class="station">
+        <span class="tag public">Public</span>
+        <h3>Tide gauge (NOAA)</h3>
+        <p>NOAA coastal stations, including water level and water temperature.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>Help</h2>
+    <p class="section-lede">The questions that come up most.</p>
+
+    <details>
+      <summary>How do I add my own weather station?</summary>
+      <p>Open <strong>Settings → Add Station</strong>. For Weather Underground you'll need your station ID and an API key from <a href="https://www.wunderground.com/member/api-keys" target="_blank" rel="noopener">your WU account</a>. For a Davis station, enter your WeatherLink API key and secret instead.</p>
+    </details>
+
+    <details>
+      <summary>Do I need an account or an API key?</summary>
+      <p>Not for airport or tide stations — they're public and work immediately. A personal station needs a key from Weather Underground or WeatherLink, because only your own key can read your station.</p>
+    </details>
+
+    <details>
+      <summary>How far back does history go?</summary>
+      <p>As far as the source does. Airport stations often reach back decades — many to the 1970s, some to the 1940s. A personal station goes back as far as Weather Underground or WeatherLink has kept its data.</p>
+      <p>History loads by itself in the background. A deep archive can take a while the first time; it keeps whatever it has already fetched and carries on where it left off.</p>
+    </details>
+
+    <details>
+      <summary>Why don't my history and records reach as far back as I expect?</summary>
+      <p>The archive fills in over time rather than all at once, so a station added recently will deepen over the following days. Pull down to refresh on the History tab to pick up whatever has arrived.</p>
+    </details>
+
+    <details>
+      <summary>When do alerts actually fire?</summary>
+      <p>Alerts are checked when the app is open and, for personal stations with background alerts on, while the app is closed. iOS decides how often background checks run, so a threshold crossed overnight may be reported when it next gets a chance rather than at the exact minute.</p>
+      <p>An alert notifies once when it starts, not repeatedly while it lasts. It resets when conditions come back the other side of the threshold.</p>
+    </details>
+
+    <details>
+      <summary>Why aren't my widgets updating?</summary>
+      <p>Widgets refresh when the app opens and periodically in the background. Turning on Background App Refresh in <strong>iOS Settings → Backyard Weather</strong> lets them update more often.</p>
+    </details>
+
+    <details>
+      <summary>Why does my Apple Watch show different readings?</summary>
+      <p>The watch is updated from the phone. Open the iPhone app and pull down to refresh; the watch follows within a few seconds when both devices are connected.</p>
+    </details>
+
+    <details>
+      <summary>What does Supporter include?</summary>
+      <p>Longer history ranges, the year picker and yearly trends, unlimited alerts per station, and six extra colour themes. Live conditions, 24-hour graphs, widgets, the watch app, one alert per station and three themes are all free.</p>
+    </details>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="wrap">
+    <div class="contact">
+      <h3>Something broken, or missing?</h3>
+      <p>Bug reports and feature requests both welcome — they genuinely shape what gets built.</p>
+      <a class="btn" href="mailto:sasupport10@gmail.com">Email support</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap foot-inner">
+    <span>© 2026 Backyard Weather</span>
+    <span class="foot-links">
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="mailto:sasupport10@gmail.com">Contact</a>
+    </span>
+  </div>
+</footer>
+
+</body>
+</html>
