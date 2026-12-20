@@ -156,6 +156,14 @@ const metar = {
       const pts = feats.map((f) => nwsPoint(f.properties))
         .filter((p) => Number.isFinite(p.t))
         .sort((a, b) => a.t - b.t);
+      // The 5-minute reports often leave wind and humidity out. Carry the last ones forward
+      // (for up to an hour) so feels-like doesn't drop back to the bare temperature on those.
+      let wind = null, rh = null, at = 0;
+      for (const p of pts) {
+        if (p.windMph != null || p.humidity != null) { wind = p.windMph ?? wind; rh = p.humidity ?? rh; at = p.t; }
+        const fresh = p.t - at <= 3600e3;
+        p.feelsF = feelsLike(p.tempF, p.humidity ?? (fresh ? rh : null), p.windMph ?? (fresh ? wind : null));
+      }
       // An hour's rain is reported on the routine report and repeated, partly, on specials;
       // the largest figure in each hour is the hour's rain.
       const hourly = new Map();

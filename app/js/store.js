@@ -3,6 +3,9 @@
 
 const KEY = "bw.web.settings.v1";
 
+/** The site's root, worked out from this file, so the app runs at / and at /app/ alike. */
+export const SITE = new URL("../../", import.meta.url).href;
+
 const DEFAULTS = {
   stations: [],          // [{ key, type: "metar"|"noaa"|"pws", id, name, lat, lon, tz }]
   activeKey: null,

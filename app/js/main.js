@@ -1,6 +1,6 @@
 // The shell: tab bar, routing by hash, redraw on settings change and every five minutes.
 
-import { settings, onChange, activeStation, addStation } from "./store.js";
+import { settings, onChange, activeStation, addStation, SITE } from "./store.js";
 import { resolve } from "./sources.js";
 import { TAB, SMALL } from "./icons.js";
 import { esc, openAddStation, loading } from "./ui.js";
@@ -43,6 +43,8 @@ function draw() {
   mod.render(view, st, isCurrent);
 }
 
+const APP_STORE = "https://apps.apple.com/us/app/backyard-weather-pws/id6759879178";
+
 const SAMPLES = [
   ["metar", "KORD", "Chicago O'Hare"],
   ["metar", "KATL", "Atlanta Hartsfield-Jackson"],
@@ -51,13 +53,14 @@ const SAMPLES = [
 
 function welcome() {
   view.innerHTML = `<div class="welcome">
-    <img src="../assets/icon-180.png" alt="" width="84" height="84" />
+    <img src="${SITE}assets/icon-180.png" alt="" width="84" height="84" />
     <h1>Backyard Weather</h1>
     <p class="muted">Live conditions, charts and a month of history from any US airport, NOAA tide gauge, or
     your own weather station.</p>
     <button class="btn wide" data-add>${SMALL.plus} Add a Station</button>
     <p class="muted small">or try one</p>
     <div class="list card">${SAMPLES.map(([t, id, n]) => `<button class="list-row" data-sample="${t}:${id}"><span class="row-text"><b>${esc(n)}</b><small>${id}</small></span>${SMALL.chevron}</button>`).join("")}</div>
+    <p class="muted small">Also on <a href="${APP_STORE}">iPhone and Apple Watch</a> · <a href="${SITE}support.html">Help &amp; Support</a></p>
   </div>`;
   view.querySelector("[data-add]").addEventListener("click", openAddStation);
   view.querySelectorAll("[data-sample]").forEach((b) => b.addEventListener("click", async () => {

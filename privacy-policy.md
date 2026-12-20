@@ -51,7 +51,7 @@ The app communicates with the following services to retrieve weather data:
 
 ## The Web Version
 
-The web version at [backyard-weather.com/app](https://backyard-weather.com/app/) has no account and no server of its own holding your data. Your stations, settings and Weather Underground API key are kept in your browser's local storage on that device; clearing your browser data, or "Reset" in its Settings, removes them.
+The web version at [backyard-weather.com](https://backyard-weather.com/) has no account and no server of its own holding your data. Your stations, settings and Weather Underground API key are kept in your browser's local storage on that device; clearing your browser data, or "Reset" in its Settings, removes them.
 
 Your browser fetches weather directly from the services it shows, so each sees an ordinary web request from you:
 
