@@ -43,9 +43,11 @@ If you would rather we never hold your API key, do not enable alerts on a person
 
 ## Third-Party Services
 
-The app communicates with the following third-party service:
+The app communicates with the following services to retrieve weather data:
 
-- **Weather Underground (The Weather Company)** – used to retrieve weather data from personal weather stations. Your API key is sent directly to Weather Underground's servers in accordance with their [Privacy Policy](https://www.wunderground.com/privacy-policy) and [Terms of Service](https://www.wunderground.com/about/background).
+- **Weather Underground (The Weather Company)** – personal station observations, under their [Privacy Policy](https://www.wunderground.com/privacy-policy).
+- **Davis WeatherLink** – Davis station observations, under Davis Instruments' own terms.
+- **NOAA** and **Iowa State University Mesonet** – public airport and tide gauge observations and historical archives.
 
 ## The Web Version
 
