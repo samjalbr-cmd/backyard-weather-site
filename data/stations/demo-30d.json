@@ -1,0 +1,333 @@
+{
+  "station": {
+    "id": "DEMO",
+    "name": "Maple Ridge",
+    "type": "pws",
+    "typeLabel": "Personal Weather Station",
+    "lat": 42.9634,
+    "lon": -85.6681,
+    "elevationFt": 738,
+    "timeZone": "America/Detroit"
+  },
+  "observedAt": "2026-09-20T16:35:00Z",
+  "current": {
+    "tempF": 71.4,
+    "feelsLikeF": 73.0,
+    "humidity": 62,
+    "windMph": 8.4,
+    "gustMph": 17.1,
+    "windDir": "WSW",
+    "dewPointF": 57.9,
+    "pressureInHg": 29.98,
+    "precipTodayIn": 0.04,
+    "conditionText": "Partly Cloudy"
+  },
+  "today": {
+    "highF": 76.2,
+    "lowF": 54.8
+  },
+  "series": [],
+  "daily": [
+    {
+      "date": "2026-08-22",
+      "highF": 71.9,
+      "lowF": 51.5,
+      "maxGustMph": 19.5,
+      "totalPrecipIn": 0,
+      "avgHumidity": 75,
+      "avgPressureInHg": 29.78,
+      "avgDewPointF": 49.4
+    },
+    {
+      "date": "2026-08-23",
+      "highF": 70.0,
+      "lowF": 55.5,
+      "maxGustMph": 25.8,
+      "totalPrecipIn": 0,
+      "avgHumidity": 61,
+      "avgPressureInHg": 30.05,
+      "avgDewPointF": 54.1
+    },
+    {
+      "date": "2026-08-24",
+      "highF": 73.9,
+      "lowF": 56.5,
+      "maxGustMph": 27.1,
+      "totalPrecipIn": 0,
+      "avgHumidity": 80,
+      "avgPressureInHg": 29.94,
+      "avgDewPointF": 55.5
+    },
+    {
+      "date": "2026-08-25",
+      "highF": 73.5,
+      "lowF": 59.1,
+      "maxGustMph": 23.6,
+      "totalPrecipIn": 0.27,
+      "avgHumidity": 61,
+      "avgPressureInHg": 29.89,
+      "avgDewPointF": 58.1
+    },
+    {
+      "date": "2026-08-26",
+      "highF": 74.9,
+      "lowF": 59.7,
+      "maxGustMph": 15.0,
+      "totalPrecipIn": 0.04,
+      "avgHumidity": 56,
+      "avgPressureInHg": 29.73,
+      "avgDewPointF": 59.3
+    },
+    {
+      "date": "2026-08-27",
+      "highF": 76.6,
+      "lowF": 60.1,
+      "maxGustMph": 19.0,
+      "totalPrecipIn": 0.08,
+      "avgHumidity": 65,
+      "avgPressureInHg": 29.97,
+      "avgDewPointF": 60.4
+    },
+    {
+      "date": "2026-08-28",
+      "highF": 80.5,
+      "lowF": 63.7,
+      "maxGustMph": 17.0,
+      "totalPrecipIn": 0.01,
+      "avgHumidity": 64,
+      "avgPressureInHg": 29.88,
+      "avgDewPointF": 64.0
+    },
+    {
+      "date": "2026-08-29",
+      "highF": 81.8,
+      "lowF": 61.6,
+      "maxGustMph": 15.2,
+      "totalPrecipIn": 0.06,
+      "avgHumidity": 67,
+      "avgPressureInHg": 29.99,
+      "avgDewPointF": 58.2
+    },
+    {
+      "date": "2026-08-30",
+      "highF": 78.5,
+      "lowF": 63.1,
+      "maxGustMph": 18.6,
+      "totalPrecipIn": 0.14,
+      "avgHumidity": 69,
+      "avgPressureInHg": 30.18,
+      "avgDewPointF": 62.2
+    },
+    {
+      "date": "2026-08-31",
+      "highF": 80.7,
+      "lowF": 64.1,
+      "maxGustMph": 24.2,
+      "totalPrecipIn": 0.29,
+      "avgHumidity": 75,
+      "avgPressureInHg": 30.14,
+      "avgDewPointF": 63.9
+    },
+    {
+      "date": "2026-09-01",
+      "highF": 80.0,
+      "lowF": 63.0,
+      "maxGustMph": 13.9,
+      "totalPrecipIn": 0.14,
+      "avgHumidity": 71,
+      "avgPressureInHg": 29.73,
+      "avgDewPointF": 58.4
+    },
+    {
+      "date": "2026-09-02",
+      "highF": 78.8,
+      "lowF": 61.6,
+      "maxGustMph": 18.1,
+      "totalPrecipIn": 0.05,
+      "avgHumidity": 57,
+      "avgPressureInHg": 29.75,
+      "avgDewPointF": 58.8
+    },
+    {
+      "date": "2026-09-03",
+      "highF": 77.2,
+      "lowF": 63.6,
+      "maxGustMph": 23.1,
+      "totalPrecipIn": 0.05,
+      "avgHumidity": 56,
+      "avgPressureInHg": 29.83,
+      "avgDewPointF": 60.7
+    },
+    {
+      "date": "2026-09-04",
+      "highF": 77.4,
+      "lowF": 59.5,
+      "maxGustMph": 27.3,
+      "totalPrecipIn": 0.18,
+      "avgHumidity": 67,
+      "avgPressureInHg": 29.74,
+      "avgDewPointF": 55.1
+    },
+    {
+      "date": "2026-09-05",
+      "highF": 75.9,
+      "lowF": 58.6,
+      "maxGustMph": 26.9,
+      "totalPrecipIn": 0.04,
+      "avgHumidity": 57,
+      "avgPressureInHg": 29.71,
+      "avgDewPointF": 59.3
+    },
+    {
+      "date": "2026-09-06",
+      "highF": 75.0,
+      "lowF": 56.5,
+      "maxGustMph": 21.8,
+      "totalPrecipIn": 0.19,
+      "avgHumidity": 81,
+      "avgPressureInHg": 30.13,
+      "avgDewPointF": 55.7
+    },
+    {
+      "date": "2026-09-07",
+      "highF": 72.1,
+      "lowF": 55.6,
+      "maxGustMph": 15.0,
+      "totalPrecipIn": 0.07,
+      "avgHumidity": 75,
+      "avgPressureInHg": 29.97,
+      "avgDewPointF": 55.3
+    },
+    {
+      "date": "2026-09-08",
+      "highF": 70.4,
+      "lowF": 53.0,
+      "maxGustMph": 26.6,
+      "totalPrecipIn": 0.28,
+      "avgHumidity": 76,
+      "avgPressureInHg": 30.11,
+      "avgDewPointF": 52.4
+    },
+    {
+      "date": "2026-09-09",
+      "highF": 67.9,
+      "lowF": 52.1,
+      "maxGustMph": 18.4,
+      "totalPrecipIn": 0.03,
+      "avgHumidity": 53,
+      "avgPressureInHg": 29.71,
+      "avgDewPointF": 48.8
+    },
+    {
+      "date": "2026-09-10",
+      "highF": 65.9,
+      "lowF": 50.6,
+      "maxGustMph": 29.2,
+      "totalPrecipIn": 0,
+      "avgHumidity": 82,
+      "avgPressureInHg": 30.18,
+      "avgDewPointF": 47.8
+    },
+    {
+      "date": "2026-09-11",
+      "highF": 63.6,
+      "lowF": 46.6,
+      "maxGustMph": 15.5,
+      "totalPrecipIn": 0.14,
+      "avgHumidity": 58,
+      "avgPressureInHg": 30.01,
+      "avgDewPointF": 47.0
+    },
+    {
+      "date": "2026-09-12",
+      "highF": 64.0,
+      "lowF": 45.6,
+      "maxGustMph": 23.8,
+      "totalPrecipIn": 0.07,
+      "avgHumidity": 72,
+      "avgPressureInHg": 30.15,
+      "avgDewPointF": 45.3
+    },
+    {
+      "date": "2026-09-13",
+      "highF": 61.7,
+      "lowF": 43.6,
+      "maxGustMph": 15.2,
+      "totalPrecipIn": 0.0,
+      "avgHumidity": 76,
+      "avgPressureInHg": 29.87,
+      "avgDewPointF": 43.4
+    },
+    {
+      "date": "2026-09-14",
+      "highF": 60.8,
+      "lowF": 41.5,
+      "maxGustMph": 19.2,
+      "totalPrecipIn": 0.23,
+      "avgHumidity": 57,
+      "avgPressureInHg": 29.76,
+      "avgDewPointF": 37.4
+    },
+    {
+      "date": "2026-09-15",
+      "highF": 58.9,
+      "lowF": 41.5,
+      "maxGustMph": 14.6,
+      "totalPrecipIn": 0,
+      "avgHumidity": 77,
+      "avgPressureInHg": 30.19,
+      "avgDewPointF": 40.4
+    },
+    {
+      "date": "2026-09-16",
+      "highF": 55.4,
+      "lowF": 39.2,
+      "maxGustMph": 14.4,
+      "totalPrecipIn": 0.37,
+      "avgHumidity": 71,
+      "avgPressureInHg": 29.96,
+      "avgDewPointF": 39.8
+    },
+    {
+      "date": "2026-09-17",
+      "highF": 54.7,
+      "lowF": 39.4,
+      "maxGustMph": 26.9,
+      "totalPrecipIn": 0.08,
+      "avgHumidity": 58,
+      "avgPressureInHg": 29.83,
+      "avgDewPointF": 36.2
+    },
+    {
+      "date": "2026-09-18",
+      "highF": 53.2,
+      "lowF": 37.6,
+      "maxGustMph": 16.7,
+      "totalPrecipIn": 0,
+      "avgHumidity": 79,
+      "avgPressureInHg": 29.88,
+      "avgDewPointF": 35.3
+    },
+    {
+      "date": "2026-09-19",
+      "highF": 54.1,
+      "lowF": 38.4,
+      "maxGustMph": 19.6,
+      "totalPrecipIn": 0.08,
+      "avgHumidity": 80,
+      "avgPressureInHg": 29.95,
+      "avgDewPointF": 36.6
+    },
+    {
+      "date": "2026-09-20",
+      "highF": 53.8,
+      "lowF": 34.8,
+      "maxGustMph": 19.9,
+      "totalPrecipIn": 0.05,
+      "avgHumidity": 76,
+      "avgPressureInHg": 29.79,
+      "avgDewPointF": 32.6
+    }
+  ],
+  "rangeDays": 30
+}

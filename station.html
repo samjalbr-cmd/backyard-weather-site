@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Station — Backyard Weather</title>
+<meta name="description" content="Live conditions from a Backyard Weather station." />
+<link rel="apple-touch-icon" href="assets/icon-180.png" />
+<link rel="icon" href="assets/icon-180.png" />
+
+<!-- Rewritten by the renderer so a pasted link unfurls with the station's own numbers. -->
+<meta property="og:type" content="website" />
+<meta property="og:title" id="og-title" content="Backyard Weather station" />
+<meta property="og:description" id="og-desc" content="Live conditions, updated continuously." />
+<meta property="og:image" id="og-image" content="assets/icon-180.png" />
+<meta name="twitter:card" content="summary_large_image" />
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
+      integrity="sha512-Zcn6bjR/8RZbLEpLIeOwNtzREBAJnUKESxces60Mpoj+2okopSAcSUIUOseddDm0cxnGQzxIR7vJgsLZbdLE3w=="
+      crossorigin="" referrerpolicy="no-referrer" />
+<link rel="stylesheet" href="assets/app.css" />
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a class="brand" href="./"><img src="assets/icon-180.png" alt="" /> Backyard Weather</a>
+    <span class="nav-cta"><a href="./">What is this?</a></span>
+  </div>
+</nav>
+
+<main class="wrap">
+  <div id="status" class="status">Loading station…</div>
+
+  <article id="station" hidden>
+    <div class="head">
+      <h1 id="name"></h1>
+      <span class="chip" id="type"></span>
+    </div>
+    <div class="observed" id="observed"></div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" id="tab-btn-current" role="tab" aria-selected="true" aria-controls="tab-current">Current</button>
+      <button class="tab" id="tab-btn-history" role="tab" aria-selected="false" aria-controls="tab-history">History</button>
+      <button class="tab" id="tab-btn-map" role="tab" aria-selected="false" aria-controls="tab-map">Map</button>
+    </div>
+
+    <!-- Current -->
+    <section class="panel" id="tab-current" role="tabpanel">
+      <section class="hero">
+        <div class="temp-row">
+          <div class="temp" id="temp"></div>
+          <div class="cond">
+            <strong id="condition"></strong>
+            <span id="highlow"></span>
+          </div>
+        </div>
+        <dl class="grid" id="metrics"></dl>
+      </section>
+
+      <section class="chart-card" id="chart-card" hidden>
+        <h2>Last 24 hours</h2>
+        <svg id="chart" viewBox="0 0 720 240" role="img" aria-label="Temperature over the last 24 hours"></svg>
+      </section>
+    </section>
+
+    <!-- History -->
+    <section class="panel" id="tab-history" role="tabpanel" hidden>
+      <div class="range-pills" id="range-pills">
+        <button class="pill" data-days="7" type="button" aria-pressed="true">7 days</button>
+        <button class="pill" data-days="30" type="button" aria-pressed="false">30 days</button>
+      </div>
+      <div class="status" id="history-status" hidden>Loading history…</div>
+      <section class="chart-card" id="history-card" hidden>
+        <h2 id="history-heading">Daily high and low</h2>
+        <svg id="history-chart" viewBox="0 0 720 260" role="img" aria-label="Daily high and low temperatures"></svg>
+      </section>
+      <section class="chart-card" id="calendar-card" hidden>
+        <h2>Every day's high</h2>
+        <div id="history-calendar" style="margin-top:12px"></div>
+      </section>
+      <dl class="summary" id="history-summary"></dl>
+    </section>
+
+    <!-- Map -->
+    <section class="panel" id="tab-map" role="tabpanel" hidden>
+      <section class="map-card" id="map-card">
+        <div class="map-head">
+          <h2>Location</h2>
+          <button class="expand-btn" id="expand-map" type="button"><span aria-hidden="true">⤢</span> Full screen</button>
+        </div>
+        <div id="map"></div>
+        <div class="map-note" id="map-note"></div>
+      </section>
+    </section>
+
+    <section class="cta">
+      <p>This station is followed in Backyard Weather — live conditions, decades of history, and alerts on iPhone and Apple Watch.</p>
+      <a class="button" href="./">Get the app</a>
+    </section>
+  </article>
+</main>
+
+<div class="map-modal" id="map-modal" role="dialog" aria-modal="true" aria-label="Station map">
+  <div id="big-map"></div>
+  <div class="map-modal-bar">
+    <span class="map-modal-title" id="big-map-title"></span>
+    <button class="map-close" id="close-map" type="button" aria-label="Close map">✕</button>
+  </div>
+  <div class="map-hint" id="big-map-hint"></div>
+</div>
+
+<footer class="wrap">Backyard Weather · <a href="./">backyard-weather.com</a></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
+        integrity="sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg=="
+        crossorigin="" referrerpolicy="no-referrer"></script>
+<script type="module">
+import {
+  API_ROOT, el, F, tempColor, fetchStation, fetchNearby, lineChart, rangeChart, calendar,
+} from "./assets/app.js";
+
+const params = new URLSearchParams(location.search);
+const stationId = (params.get("s") || params.get("station") || "demo").trim();
+
+let station = null;   // station descriptor from the payload
+let current = null;   // current conditions
+let smallMap = null, bigMap = null, neighbourLayer = null, neighbourTimer = null;
+const historyCache = new Map();
+
+// ── Chrome ────────────────────────────────────────────────────────────────────
+
+function showTab(name) {
+  for (const key of ["current", "history", "map"]) {
+    el(`tab-${key}`).hidden = key !== name;
+    el(`tab-btn-${key}`).setAttribute("aria-selected", String(key === name));
+  }
+  if (name === "map") ensureMap();
+  if (name === "history") loadHistory(activeDays());
+  history.replaceState(null, "", `?s=${encodeURIComponent(stationId)}#${name}`);
+}
+
+function activeDays() {
+  const pressed = [...document.querySelectorAll("#range-pills .pill")]
+    .find((p) => p.getAttribute("aria-pressed") === "true");
+  return Number(pressed?.dataset.days ?? 7);
+}
+
+// ── Current ───────────────────────────────────────────────────────────────────
+
+function renderCurrent(data) {
+  station = data.station || {};
+  current = data.current || {};
+  const tz = station.timeZone || undefined;
+
+  const name = station.name || station.id || "Weather station";
+  el("name").textContent = name;
+  el("type").textContent = station.typeLabel || station.type || "Station";
+
+  const observed = data.observedAt ? new Date(data.observedAt) : null;
+  if (observed && !Number.isNaN(observed.getTime())) {
+    el("observed").textContent = "Observed " + new Intl.DateTimeFormat(undefined, {
+      weekday: "long", month: "short", day: "numeric",
+      hour: "numeric", minute: "2-digit", timeZone: tz, timeZoneName: "short",
+    }).format(observed);
+  }
+
+  const temp = F(current.tempF);
+  el("temp").textContent = temp === null ? "—" : `${temp}°F`;
+  el("temp").style.color = tempColor(current.tempF);
+  el("condition").textContent = current.conditionText || "";
+  const today = data.today || {};
+  el("highlow").textContent =
+    (F(today.highF) !== null && F(today.lowF) !== null) ? `High ${F(today.highF)}°  ·  Low ${F(today.lowF)}°` : "";
+
+  const cells = [
+    ["Feels like", F(current.feelsLikeF) !== null ? `${F(current.feelsLikeF)}°F` : null],
+    ["Humidity", F(current.humidity) !== null ? `${F(current.humidity)}%` : null],
+    ["Wind", F(current.windMph, 1) !== null ? `${current.windDir ? current.windDir + " " : ""}${F(current.windMph, 1)} mph` : null],
+    ["Gust", F(current.gustMph, 1) !== null ? `${F(current.gustMph, 1)} mph` : null],
+    ["Dew point", F(current.dewPointF) !== null ? `${F(current.dewPointF)}°F` : null],
+    ["Pressure", F(current.pressureInHg, 2) !== null ? `${F(current.pressureInHg, 2)} inHg` : null],
+    ["Rain today", F(current.precipTodayIn, 2) !== null ? `${F(current.precipTodayIn, 2)} in` : null],
+    ["Elevation", F(station.elevationFt) !== null ? `${F(station.elevationFt)} ft` : null],
+  ].filter(([, v]) => v !== null);
+  el("metrics").innerHTML = cells.map(([k, v]) => `<div class="cell"><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+
+  const series = (data.series || []).map((p) => ({ t: p.t, v: p.tempF }));
+  if (lineChart(el("chart"), series, { tz })) el("chart-card").hidden = false;
+
+  document.title = `${name} — ${temp !== null ? temp + "°F" : "Backyard Weather"}`;
+  el("og-title").content = `${name} · ${temp !== null ? temp + "°F" : "Backyard Weather"}`;
+  el("og-desc").content = [current.conditionText,
+    F(today.highF) !== null ? `High ${F(today.highF)}° / Low ${F(today.lowF)}°` : null]
+    .filter(Boolean).join(" · ") || "Live conditions from a Backyard Weather station.";
+}
+
+// ── History ───────────────────────────────────────────────────────────────────
+
+async function loadHistory(days) {
+  const heading = el("history-heading");
+  heading.textContent = `Daily high and low · ${days} days`;
+
+  let data = historyCache.get(days);
+  if (!data) {
+    el("history-status").hidden = false;
+    el("history-card").hidden = true;
+    try {
+      data = await fetchStation(stationId, days);
+      historyCache.set(days, data);
+    } catch (err) {
+      el("history-status").textContent = `Couldn't load history. ${err.message}`;
+      el("history-status").className = "status error";
+      return;
+    }
+    el("history-status").hidden = true;
+  }
+
+  const rows = data.daily || [];
+  if (!rangeChart(el("history-chart"), rows, { tz: station?.timeZone, marks: true })) {
+    el("history-status").hidden = false;
+    el("history-status").textContent = "No history recorded for this range yet.";
+    return;
+  }
+  el("history-card").hidden = false;
+
+  // The same rows as month calendars, one per month the range touches — the app's History
+  // Calendar widget. Two at most for 30 days, so they sit side by side.
+  const months = [...new Set(rows.map((r) => String(r.date).slice(0, 7)))]
+    .map((ym) => ym.split("-").map(Number));
+  // Only for the 30-day range: a week fills six or seven cells of a month and leaves the
+  // rest looking like missing data.
+  const cal = el("history-calendar");
+  el("calendar-card").hidden = days < 30 || !calendar(cal, rows, { months });
+  cal.style.gridTemplateColumns = `repeat(${months.length}, minmax(0, 300px))`;
+
+  const highs = rows.map((r) => Number(r.highF)).filter(Number.isFinite);
+  const lows = rows.map((r) => Number(r.lowF)).filter(Number.isFinite);
+  const gusts = rows.map((r) => Number(r.maxGustMph)).filter(Number.isFinite);
+  const rain = rows.map((r) => Number(r.totalPrecipIn)).filter(Number.isFinite);
+  const summary = [
+    ["Warmest", highs.length ? `${Math.max(...highs).toFixed(1)}°F` : null],
+    ["Coldest", lows.length ? `${Math.min(...lows).toFixed(1)}°F` : null],
+    ["Peak gust", gusts.length ? `${Math.max(...gusts).toFixed(1)} mph` : null],
+    ["Total rain", rain.length ? `${rain.reduce((a, b) => a + b, 0).toFixed(2)} in` : null],
+  ].filter(([, v]) => v !== null);
+  el("history-summary").innerHTML = summary
+    .map(([k, v]) => `<div class="cell"><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+}
+
+// ── Map ───────────────────────────────────────────────────────────────────────
+
+const pinIcon = (label, colour) => L.divIcon({
+  className: "",
+  html: `<span class="station-pin" style="color:${colour}">${label}</span>`,
+  iconSize: [0, 0], iconAnchor: [0, 0],
+});
+
+function basemap(map) {
+  const esri = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas";
+  L.tileLayer(`${esri}/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`, {
+    maxZoom: 16,
+    attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  }).addTo(map);
+  L.tileLayer(`${esri}/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, {
+    maxZoom: 16, pane: "overlayPane",
+  }).addTo(map);
+}
+
+function ensureMap() {
+  const lat = Number(station?.lat), lon = Number(station?.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || typeof L === "undefined") {
+    el("map-card").hidden = true;
+    return;
+  }
+  if (!smallMap) {
+    smallMap = L.map("map", { center: [lat, lon], zoom: 11, scrollWheelZoom: false, fadeAnimation: false });
+    basemap(smallMap);
+    const temp = F(current.tempF);
+    L.marker([lat, lon], {
+      icon: pinIcon(temp === null ? (station.name || station.id) : `${temp}°`, tempColor(current.tempF)),
+    }).addTo(smallMap);
+    el("map-note").textContent = `${lat.toFixed(4)}, ${lon.toFixed(4)}`
+      + (station.elevationFt ? ` · ${Math.round(station.elevationFt)} ft` : "");
+  }
+  // The panel was hidden until a moment ago, so Leaflet measured nothing.
+  requestAnimationFrame(() => smallMap.invalidateSize());
+}
+
+/** One station per grid cell, so labels never stack — the app thins the same way. */
+function thin(stations, bounds) {
+  const span = bounds.getEast() - bounds.getWest();
+  const cell = Math.pow(2, Math.round(Math.log2(span / 8) * 2) / 2);
+  const latCell = cell * 0.75;
+  const winners = new Map();
+  for (const s of stations) {
+    const row = Math.floor(s.lat / latCell), col = Math.floor(s.lon / cell);
+    const key = `${row}:${col}`;
+    const dLat = s.lat - (row + 0.5) * latCell, dLon = s.lon - (col + 0.5) * cell;
+    const offset = dLat * dLat + dLon * dLon;
+    const held = winners.get(key);
+    if (!held || offset < held.offset) winners.set(key, { station: s, offset });
+  }
+  return [...winners.values()].map((w) => w.station).slice(0, 220);
+}
+
+async function loadNeighbours() {
+  if (!bigMap) return;
+  const hint = el("big-map-hint");
+  if (!API_ROOT) {
+    hint.textContent = "Nearby stations appear here once the live feed is connected";
+    return;
+  }
+  try {
+    const stations = await fetchNearby(bigMap.getBounds());
+    neighbourLayer.clearLayers();
+    const shown = thin(stations.filter((s) => s.id !== station.id), bigMap.getBounds());
+    for (const s of shown) {
+      L.marker([s.lat, s.lon], {
+        icon: pinIcon(`${Math.round(s.tempF)}°`, tempColor(s.tempF)),
+        title: s.name || s.id, opacity: 0.85,
+      }).addTo(neighbourLayer);
+    }
+    hint.textContent = shown.length ? `${shown.length} reporting stations in view` : "No reporting stations in view";
+  } catch {
+    hint.textContent = "Couldn't load nearby stations";
+  }
+}
+
+function openBigMap() {
+  el("map-modal").setAttribute("open", "");
+  el("big-map-title").textContent = station.name || station.id;
+  if (!bigMap) {
+    bigMap = L.map("big-map", {
+      center: [station.lat, station.lon], zoom: 9, fadeAnimation: false, zoomControl: false,
+    });
+    L.control.zoom({ position: "bottomright" }).addTo(bigMap);
+    basemap(bigMap);
+    neighbourLayer = L.layerGroup().addTo(bigMap);
+    const temp = F(current.tempF);
+    L.marker([station.lat, station.lon], {
+      icon: pinIcon(temp === null ? (station.name || station.id) : `${temp}°`, tempColor(current.tempF)),
+      zIndexOffset: 1000,
+    }).addTo(bigMap);
+    bigMap.on("moveend", () => {
+      clearTimeout(neighbourTimer);
+      neighbourTimer = setTimeout(loadNeighbours, 400);
+    });
+  }
+  requestAnimationFrame(() => bigMap.invalidateSize());
+  loadNeighbours();
+}
+
+// ── Wiring ────────────────────────────────────────────────────────────────────
+
+for (const key of ["current", "history", "map"]) {
+  el(`tab-btn-${key}`).addEventListener("click", () => showTab(key));
+}
+for (const pill of document.querySelectorAll("#range-pills .pill")) {
+  pill.addEventListener("click", () => {
+    for (const p of document.querySelectorAll("#range-pills .pill")) {
+      p.setAttribute("aria-pressed", String(p === pill));
+    }
+    loadHistory(Number(pill.dataset.days));
+  });
+}
+el("expand-map").addEventListener("click", openBigMap);
+el("close-map").addEventListener("click", () => el("map-modal").removeAttribute("open"));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") el("map-modal").removeAttribute("open");
+});
+
+fetchStation(stationId)
+  .then((data) => {
+    renderCurrent(data);
+    el("status").hidden = true;
+    el("station").hidden = false;
+    const wanted = location.hash.replace("#", "");
+    showTab(["current", "history", "map"].includes(wanted) ? wanted : "current");
+  })
+  .catch((err) => {
+    const status = el("status");
+    status.className = "status error";
+    status.textContent = `Couldn't load that station. ${err.message}`;
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+{
+  "station": {
+    "id": "DEMO",
+    "name": "Maple Ridge",
+    "type": "pws",
+    "typeLabel": "Personal Weather Station",
+    "lat": 42.9634,
+    "lon": -85.6681,
+    "elevationFt": 738,
+    "timeZone": "America/Detroit"
+  },
+  "observedAt": "2026-09-20T16:35:00Z",
+  "current": {
+    "tempF": 71.4,
+    "feelsLikeF": 73.0,
+    "humidity": 62,
+    "windMph": 8.4,
+    "gustMph": 17.1,
+    "windDir": "WSW",
+    "dewPointF": 57.9,
+    "pressureInHg": 29.98,
+    "precipTodayIn": 0.04,
+    "conditionText": "Partly Cloudy"
+  },
+  "today": {
+    "highF": 76.2,
+    "lowF": 54.8
+  },
+  "series": [],
+  "daily": [
+    {
+      "date": "2026-09-14",
+      "highF": 69.3,
+      "lowF": 51.6,
+      "maxGustMph": 23.7,
+      "totalPrecipIn": 0.18,
+      "avgHumidity": 63,
+      "avgPressureInHg": 29.73,
+      "avgDewPointF": 49.6
+    },
+    {
+      "date": "2026-09-15",
+      "highF": 70.0,
+      "lowF": 54.6,
+      "maxGustMph": 13.3,
+      "totalPrecipIn": 0.12,
+      "avgHumidity": 55,
+      "avgPressureInHg": 29.91,
+      "avgDewPointF": 54.6
+    },
+    {
+      "date": "2026-09-16",
+      "highF": 72.1,
+      "lowF": 55.5,
+      "maxGustMph": 23.3,
+      "totalPrecipIn": 0.2,
+      "avgHumidity": 64,
+      "avgPressureInHg": 30.19,
+      "avgDewPointF": 50.8
+    },
+    {
+      "date": "2026-09-17",
+      "highF": 76.7,
+      "lowF": 57.5,
+      "maxGustMph": 14.6,
+      "totalPrecipIn": 0,
+      "avgHumidity": 56,
+      "avgPressureInHg": 29.85,
+      "avgDewPointF": 57.4
+    },
+    {
+      "date": "2026-09-18",
+      "highF": 75.5,
+      "lowF": 60.1,
+      "maxGustMph": 23.5,
+      "totalPrecipIn": 0,
+      "avgHumidity": 54,
+      "avgPressureInHg": 29.73,
+      "avgDewPointF": 56.3
+    },
+    {
+      "date": "2026-09-19",
+      "highF": 78.9,
+      "lowF": 60.8,
+      "maxGustMph": 17.7,
+      "totalPrecipIn": 0.16,
+      "avgHumidity": 70,
+      "avgPressureInHg": 29.93,
+      "avgDewPointF": 57.6
+    },
+    {
+      "date": "2026-09-20",
+      "highF": 80.4,
+      "lowF": 63.0,
+      "maxGustMph": 16.4,
+      "totalPrecipIn": 0,
+      "avgHumidity": 78,
+      "avgPressureInHg": 30.06,
+      "avgDewPointF": 59.7
+    }
+  ],
+  "rangeDays": 7
+}

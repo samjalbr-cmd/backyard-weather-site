@@ -1,0 +1,41 @@
+{
+  "station": {
+    "id": "DEMO",
+    "name": "Maple Ridge",
+    "type": "pws",
+    "typeLabel": "Personal Weather Station",
+    "lat": 42.9634,
+    "lon": -85.6681,
+    "elevationFt": 738,
+    "timeZone": "America/Detroit"
+  },
+  "observedAt": "2026-09-20T16:35:00Z",
+  "current": {
+    "tempF": 71.4,
+    "feelsLikeF": 73.0,
+    "humidity": 62,
+    "windMph": 8.4,
+    "gustMph": 17.1,
+    "windDir": "WSW",
+    "dewPointF": 57.9,
+    "pressureInHg": 29.98,
+    "precipTodayIn": 0.04,
+    "conditionText": "Partly Cloudy"
+  },
+  "today": { "highF": 76.2, "lowF": 54.8 },
+  "series": [
+    { "t": "2026-09-19T17:00:00Z", "tempF": 68.1 },
+    { "t": "2026-09-19T19:00:00Z", "tempF": 72.4 },
+    { "t": "2026-09-19T21:00:00Z", "tempF": 74.9 },
+    { "t": "2026-09-19T23:00:00Z", "tempF": 70.2 },
+    { "t": "2026-09-20T01:00:00Z", "tempF": 64.8 },
+    { "t": "2026-09-20T03:00:00Z", "tempF": 60.3 },
+    { "t": "2026-09-20T05:00:00Z", "tempF": 57.1 },
+    { "t": "2026-09-20T07:00:00Z", "tempF": 55.0 },
+    { "t": "2026-09-20T09:00:00Z", "tempF": 54.8 },
+    { "t": "2026-09-20T11:00:00Z", "tempF": 59.6 },
+    { "t": "2026-09-20T13:00:00Z", "tempF": 65.2 },
+    { "t": "2026-09-20T15:00:00Z", "tempF": 69.8 },
+    { "t": "2026-09-20T16:35:00Z", "tempF": 71.4 }
+  ]
+}

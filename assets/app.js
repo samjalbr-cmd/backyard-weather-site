@@ -5,7 +5,7 @@
 // it does on the phone.
 
 // Point at the deployed API to go live; null keeps the site on its bundled fixtures.
-export const API_ROOT = null; // e.g. "https://xpgs1i3dg2.execute-api.us-east-1.amazonaws.com/prod/public"
+export const API_ROOT = "https://xpgs1i3dg2.execute-api.us-east-1.amazonaws.com/prod/public";
 
 export const el = (id) => document.getElementById(id);
 
@@ -45,11 +45,13 @@ export function tempColor(f) {
 /** Station payload. `days` >= 2 returns daily rows instead of a dense series. */
 export async function fetchStation(stationId, days = 1) {
   const safe = encodeURIComponent(String(stationId).toLowerCase());
-  const url = API_ROOT
+  // "demo" stays on the bundled sample, so there's always a page to show what this looks like.
+  const url = API_ROOT && safe !== "demo"
     ? `${API_ROOT}/station/${safe}${days >= 2 ? `?days=${days}` : ""}`
     : `data/stations/${safe}${days >= 2 ? `-${days}d` : ""}.json`;
   const res = await fetch(url, { cache: "no-store" });
-  if (!res.ok) throw new Error(`Station not found (${res.status})`);
+  if (res.status === 404) throw new Error("It hasn't been shared, or its owner turned the page off.");
+  if (!res.ok) throw new Error(`The server answered ${res.status}; try again in a minute.`);
   return res.json();
 }
 
