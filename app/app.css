@@ -267,3 +267,86 @@ input:focus { box-shadow: 0 0 0 2px var(--blue); }
 }
 
 .map-card[hidden] { display: none; }
+
+/* ───────── Website layout ─────────
+   Phones keep the app's look: floating tab bar, one column. From 900px wide it becomes a
+   website: a header with the sections, the station as the page heading, cards in columns,
+   and a footer. */
+
+.topbar { display: none; }
+.section-h { font-size: .8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 10px 4px -2px; }
+.station-row em { display: none; }
+.cur-top { display: flex; flex-direction: column; gap: 12px; }
+.cur-top:has(#records:empty) { gap: 0; }
+.fc-row, .hist-row { display: flex; flex-direction: column; gap: 12px; }
+.sitefoot { max-width: 640px; margin: 0 auto; padding: 8px 16px calc(env(safe-area-inset-bottom) + 108px); color: var(--muted); font-size: .8rem; }
+.foot-in { display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center; border-top: 1px solid var(--sep); padding-top: 16px; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; }
+.view { padding-bottom: 20px; }
+body[data-tab="map"] .sitefoot { display: none; }
+
+@media (min-width: 900px) {
+  .tabbar { display: none; }
+  .topbar {
+    display: block; position: sticky; top: 0; z-index: 950;
+    background: rgba(0, 0, 0, .78); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+  }
+  .topbar-in { max-width: 1200px; margin: 0 auto; height: 60px; padding: 0 28px; display: flex; align-items: center; gap: 28px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 1.02rem; }
+  .brand img { border-radius: 7px; }
+  .topbar nav { display: flex; gap: 4px; flex: 1; }
+  .topbar nav a { color: #c7c7cc; padding: 7px 14px; border-radius: 999px; font-size: .92rem; font-weight: 500; }
+  .topbar nav a:hover { color: #fff; background: rgba(255, 255, 255, .06); }
+  .topbar nav a.on { color: #fff; background: rgba(255, 255, 255, .12); }
+  .topbar .get { font-size: .88rem; font-weight: 600; padding: 8px 16px; border-radius: 999px; background: var(--blue); color: #fff; }
+
+  .view { max-width: 1200px; padding: 26px 28px 28px; gap: 16px; }
+  .view.v-settings { max-width: 1000px; }
+  .sitefoot { max-width: 1200px; padding: 8px 28px 32px; }
+  .foot-in { flex-direction: row; justify-content: space-between; text-align: left; }
+
+  /* The station is the page heading, with a quiet way to change it. */
+  .station-row { background: none; padding: 0; font-size: 2rem; font-weight: 700; letter-spacing: -.02em; justify-content: flex-start; gap: 14px; }
+  .station-row em { display: inline; font-style: normal; font-size: .85rem; font-weight: 500; color: var(--blue); letter-spacing: 0; }
+  .station-row svg { display: none; }
+  .station-row:hover em { text-decoration: underline; }
+  .updated { text-align: left; margin-top: -10px; }
+
+  /* Current: conditions beside today's records, readings in a row, charts in a grid. */
+  .cur-top { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; align-items: stretch; }
+  .cur-top:has(#records:empty) { grid-template-columns: 1fr; }
+  .cur-top #records { display: flex; }
+  .cur-top #records > .records { height: 100%; justify-content: center; padding: 20px 22px; }
+  .hero { padding: 26px 28px; }
+  .hero .big { font-size: 4.6rem; }
+  .metric-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+  .cur-top .rec-h { flex-wrap: wrap; }
+  .cur-top .rec-h .muted { flex-basis: 100%; padding-left: 24px; margin-top: -4px; }
+  .ranges { align-self: flex-start; margin-top: -6px; }
+  .chart-grid { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; margin-top: 0; }
+  .mini-c { height: 90px; }
+  .mini:hover, .records:hover { background: #3a3a3c; }
+
+  /* Forecast: the week beside sunrise and sunset. */
+  .fc-row { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; align-items: start; }
+  .fc-row .sun { grid-template-columns: 1fr; gap: 18px; padding: 22px; order: 2; }
+  .fc-row .days { order: 1; grid-column: 2; grid-row: 1; }
+  .fc-row .sun { grid-column: 1; grid-row: 1; }
+  .hour-strip > div { flex: 1 0 56px; }
+
+  /* History: calendar beside the high/low chart. */
+  .hist-row { display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px; align-items: start; }
+  .summary { grid-template-columns: repeat(3, minmax(0, 220px)); }
+
+  /* Settings: groups in two columns. */
+  .v-settings { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; align-items: start; }
+  .v-settings .page-title { grid-column: 1 / -1; }
+
+  /* Map fills the window under the header. */
+  .view.v-map { max-width: none; padding: 0; }
+  .map-wrap { height: calc(100vh - 61px); height: calc(100dvh - 61px); }
+  .map-card { bottom: 24px; }
+
+  .welcome { max-width: 520px; margin: 0 auto; padding-top: 4vh; }
+}

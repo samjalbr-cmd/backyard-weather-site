@@ -61,6 +61,7 @@ export async function render(root, st, isCurrent) {
       <div><span>Coldest</span><b style="color:${colorFor("temperature", cold.lowF)}">${deg(cold.lowF)}</b><i>${short(cold.date)}</i></div>
       ${hasRain ? `<div><span>Rain</span><b style="color:${colorFor("precipitation", rainTotal)}">${fmt("precipitation", rainTotal)}</b><i>${DAYS} days</i></div>` : ""}
     </div>` : ""}
+    <div class="hist-row">
     <div class="card">
       <div class="card-head"><span class="card-title">CALENDAR</span>
         <select class="pick" aria-label="Calendar colour">${available.map((k) => `<option value="${k}" ${k === calMetric ? "selected" : ""}>${CAL_METRICS[k].name}</option>`).join("")}</select></div>
@@ -71,6 +72,7 @@ export async function render(root, st, isCurrent) {
       <div class="card-head"><span class="card-title">DAILY HIGH &amp; LOW</span><span class="readout inline"></span></div>
       <div class="range"></div>
     </div>` : ""}
+    </div>
     <div class="card">
       <div class="card-title">MONTH BY MONTH</div>
       <table class="mtable"><thead><tr><th>Month</th><th>High</th><th>Low</th><th>Rain</th><th>Gust</th></tr></thead>

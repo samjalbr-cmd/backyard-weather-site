@@ -36,12 +36,13 @@ export async function render(root, st, isCurrent) {
       <div class="hour-strip">${hours.filter((_, i) => i % 3 === 0).slice(0, 16).map((h) => `
         <div><span>${hour(h.t, tz)}</span>${wxIcon(h.short, h.isDay, 26)}<b style="color:${colorFor("temperature", h.tempF)}">${deg(h.tempF)}</b>${h.pop >= 10 ? `<i>${h.pop}%</i>` : "<i></i>"}</div>`).join("")}</div>
     </div>
+    <div class="fc-row">
     ${sun ? `<div class="card sun">
       <div>${SMALL.sunrise}<span>Sunrise</span><b>${time(sun.rise, tz)}</b></div>
       <div>${SMALL.sunset}<span>Sunset</span><b>${time(sun.set, tz)}</b></div>
       <div><span>Daylight</span><b>${Math.floor((sun.set - sun.rise) / 3600e3)}h ${Math.round(((sun.set - sun.rise) % 3600e3) / 60e3)}m</b></div>
     </div>` : ""}
-    <div class="card">
+    <div class="card days">
       <div class="card-title">NEXT DAYS</div>
       ${days.map((d, i) => {
         const l = d.lowF ?? d.highF, h = d.highF ?? d.lowF;
@@ -56,6 +57,7 @@ export async function render(root, st, isCurrent) {
           <span class="dpop">${d.pop >= 10 ? d.pop + "%" : ""}</span>
         </div>`;
       }).join("")}
+    </div>
     </div>
     <p class="source muted small">Forecast from the National Weather Service (US only). The iOS app also offers Apple Weather.</p>`;
   wireStationRow(root);

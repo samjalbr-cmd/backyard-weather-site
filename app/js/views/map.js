@@ -74,7 +74,10 @@ async function refreshAround(root) {
   if (z >= 6) {
     const bbox = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map((v) => v.toFixed(2)).join(",");
     try {
-      const res = await fetch(`${NEARBY}?bbox=${bbox}`);
+      // aviationweather.gov, behind the proxy, is sometimes slow enough to time out; once
+      // more usually lands.
+      let res = await fetch(`${NEARBY}?bbox=${bbox}`).catch(() => null);
+      if (!res?.ok) res = await fetch(`${NEARBY}?bbox=${bbox}`);
       const { stations = [] } = res.ok ? await res.json() : {};
       if (ticket !== pending) return;
       nearbyLayer.clearLayers();

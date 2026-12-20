@@ -36,9 +36,9 @@ export async function render(root, st, isCurrent) {
   root.innerHTML = `
     ${stationRow(st)}
     ${updatedCaption(now.t, st.tz)}
-    ${heroCard(now, hero, st)}
+    <div class="cur-top">${heroCard(now, hero, st)}<div id="records"></div></div>
     <div class="metric-grid">${metricCards(now, metrics)}</div>
-    <div id="records"></div>
+    <h2 class="section-h">Last 24 hours</h2>
     <div class="chart-grid">${metrics.map((m) => `
       <button class="card mini" data-metric="${m}">
         <div class="mini-h">${SMALL[METRICS[m].icon]}<span>${METRICS[m].name}</span><i>${SMALL.expand}</i></div>

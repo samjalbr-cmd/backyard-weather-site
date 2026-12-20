@@ -8,7 +8,7 @@ import { time } from "./units.js";
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 export function stationRow(st) {
-  return `<button class="station-row" data-action="stations"><span>${esc(st?.name ?? "Add a station")}</span>${SMALL.chevron}</button>`;
+  return `<button class="station-row" data-action="stations"><span>${esc(st?.name ?? "Add a station")}</span><em>Change station</em>${SMALL.chevron}</button>`;
 }
 
 export function updatedCaption(t, tz) {

@@ -10,6 +10,8 @@ import * as historyView from "./views/history.js";
 import * as mapView from "./views/map.js";
 import * as settingsView from "./views/settings.js";
 
+const APP_STORE = "https://apps.apple.com/us/app/backyard-weather-pws/id6759879178";
+
 const TABS = [
   ["current", "Current", current],
   ["forecast", "Forecast", forecast],
@@ -22,6 +24,21 @@ const view = document.getElementById("view");
 const bar = document.getElementById("tabbar");
 bar.innerHTML = TABS.map(([id, name]) => `<a href="#/${id}" data-tab="${id}">${TAB[id]}<span>${name}</span></a>`).join("");
 
+// On wider screens the same tabs sit in a site header, with a footer underneath, instead of
+// the phone's floating tab bar. CSS decides which one shows.
+const top = document.getElementById("topbar");
+top.innerHTML = `<div class="topbar-in">
+  <a class="brand" href="#/current"><img src="${SITE}assets/icon-180.png" alt="" width="28" height="28" /><span>Backyard Weather</span></a>
+  <nav aria-label="Sections">${TABS.map(([id, name]) => `<a href="#/${id}" data-tab="${id}">${name}</a>`).join("")}</nav>
+  <a class="get" href="${APP_STORE}">Get the iPhone app</a>
+</div>`;
+document.getElementById("sitefoot").innerHTML = `<div class="foot-in">
+  <span>© ${new Date().getFullYear()} Backyard Weather</span>
+  <span class="foot-links"><a href="${SITE}support.html">Help &amp; Support</a><a href="${SITE}weather/">2026 by city</a>
+  <a href="${SITE}privacy.html">Privacy</a><a href="${APP_STORE}">App Store</a></span>
+  <span class="muted">Data: National Weather Service, NOAA, Weather Underground</span>
+</div>`;
+
 let renderId = 0;
 let shown = null;
 
@@ -33,7 +50,8 @@ function draw() {
   if (shown === "map" && id !== "map") mapView.teardown();
   shown = id;
   document.title = `${name} · Backyard Weather`;
-  bar.querySelectorAll("a").forEach((a) => a.classList.toggle("on", a.dataset.tab === id));
+  document.querySelectorAll("#tabbar a, #topbar nav a").forEach((a) => a.classList.toggle("on", a.dataset.tab === id));
+  document.body.dataset.tab = id;
   view.className = `view v-${id}`;
   const mine = ++renderId;
   const isCurrent = () => mine === renderId;
@@ -42,8 +60,6 @@ function draw() {
   view.scrollTop = 0;
   mod.render(view, st, isCurrent);
 }
-
-const APP_STORE = "https://apps.apple.com/us/app/backyard-weather-pws/id6759879178";
 
 const SAMPLES = [
   ["metar", "KORD", "Chicago O'Hare"],
