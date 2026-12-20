@@ -55,7 +55,7 @@ The web version at [backyard-weather.com](https://backyard-weather.com/) has no 
 
 Your browser fetches weather directly from the services it shows, so each sees an ordinary web request from you:
 
-- **National Weather Service** (api.weather.gov) – airport readings, forecasts, and station lookups by location.
+- **National Weather Service** (api.weather.gov) – airport readings and station lookups by location.
 - **NOAA** – the Applied Climate Information System for daily history and records, and Tides & Currents for tide gauges.
 - **Weather Underground** – personal station readings, sent with the API key you enter, to Weather Underground only.
 - **Photon** (photon.komoot.io), an OpenStreetMap search service – the place name you type when adding a station.

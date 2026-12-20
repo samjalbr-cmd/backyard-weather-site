@@ -28,7 +28,7 @@ const WX = {
   wind: `<g stroke="#C7C7CC" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M5 14h18a4 4 0 1 0-4-4"/><path d="M5 21h23a4 4 0 1 1-4 4"/></g>`,
 };
 
-/** Pick an icon from an NWS short forecast or METAR text description. */
+/** Pick an icon from a METAR text description. */
 export function wxKind(text = "", isDay = true) {
   const s = text.toLowerCase();
   if (/thunder|t-storm|tstm/.test(s)) return "storm";
@@ -50,7 +50,6 @@ const s = (d, extra = "") => `<svg viewBox="0 0 24 24" width="22" height="22" fi
 
 export const TAB = {
   current: s(`<circle cx="9" cy="8" r="3.2"/><path d="M9 1.8v1.4M3.6 8H2.2M4.8 3.8l1 1M13.2 3.8l-1 1"/><path d="M7 20h10a4 4 0 0 0 .4-8A5.5 5.5 0 0 0 7 13.2 3.4 3.4 0 0 0 7 20z" fill="currentColor" stroke="none"/>`),
-  forecast: s(`<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>`),
   history: s(`<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v4h4"/><path d="M12 7.5V12l3 2"/>`),
   map: s(`<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/>`),
   settings: s(`<circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>`),

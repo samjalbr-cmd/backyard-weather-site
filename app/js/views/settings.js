@@ -52,10 +52,6 @@ export function render(root) {
       </div>
     </section>
 
-    <section class="group"><h3>Forecast</h3>
-      <div class="card form"><div class="frow"><span>Source</span><span class="muted">National Weather Service</span></div>
-      <p class="muted small">The iOS app also offers Apple Weather.</p></div>
-    </section>
 
     <section class="group"><h3>About</h3>
       <div class="card list">

@@ -93,27 +93,6 @@ button.card { width: 100%; display: block; }
 .readout span { color: var(--muted); font-size: .82rem; }
 .readout.inline { min-height: 0; }
 
-/* Forecast */
-.meteo { margin-top: 4px; }
-.hour-strip { display: flex; gap: 4px; overflow-x: auto; margin-top: 10px; padding-bottom: 4px; scrollbar-width: none; }
-.hour-strip > div { flex: 0 0 52px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: .78rem; }
-.hour-strip span { color: var(--muted); }
-.hour-strip b { font-size: .92rem; }
-.hour-strip i { color: #64d2ff; font-style: normal; font-size: .72rem; min-height: 1em; }
-.sun { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.sun > div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .8rem; color: var(--muted); }
-.sun svg { color: #ffd60a; }
-.sun b { color: var(--text); font-size: 1rem; }
-.day-row { display: grid; grid-template-columns: 52px 30px 38px 1fr 38px 34px; align-items: center; gap: 8px; padding: 7px 0; border-top: 1px solid var(--sep); }
-.day-row:first-of-type { border-top: 0; }
-.card-title + .day-row { border-top: 0; margin-top: 4px; }
-.dname { font-weight: 600; }
-.dlo { text-align: right; font-weight: 600; opacity: .9; }
-.dhi { font-weight: 600; }
-.dbar { position: relative; height: 6px; background: rgba(255, 255, 255, .1); border-radius: 3px; }
-.dbar span { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
-.dpop { color: #64d2ff; font-size: .75rem; font-weight: 600; text-align: right; }
-
 /* History */
 .ranges { align-self: center; }
 .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; }
@@ -263,7 +242,6 @@ input:focus { box-shadow: 0 0 0 2px var(--blue); }
 
 @media (max-width: 380px) {
   .hero { grid-template-columns: 1fr; }
-  .day-row { grid-template-columns: 46px 28px 34px 1fr 34px 30px; gap: 6px; }
 }
 
 .map-card[hidden] { display: none; }
@@ -278,7 +256,7 @@ input:focus { box-shadow: 0 0 0 2px var(--blue); }
 .station-row em { display: none; }
 .cur-top { display: flex; flex-direction: column; gap: 12px; }
 .cur-top:has(#records:empty) { gap: 0; }
-.fc-row, .hist-row { display: flex; flex-direction: column; gap: 12px; }
+.hist-row { display: flex; flex-direction: column; gap: 12px; }
 .sitefoot { max-width: 640px; margin: 0 auto; padding: 8px 16px calc(env(safe-area-inset-bottom) + 108px); color: var(--muted); font-size: .8rem; }
 .foot-in { display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center; border-top: 1px solid var(--sep); padding-top: 16px; }
 .foot-links { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; }
@@ -327,13 +305,6 @@ body[data-tab="map"] .sitefoot { display: none; }
   .chart-grid { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; margin-top: 0; }
   .mini-c { height: 90px; }
   .mini:hover, .records:hover { background: #3a3a3c; }
-
-  /* Forecast: the week beside sunrise and sunset. */
-  .fc-row { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; align-items: start; }
-  .fc-row .sun { grid-template-columns: 1fr; gap: 18px; padding: 22px; order: 2; }
-  .fc-row .days { order: 1; grid-column: 2; grid-row: 1; }
-  .fc-row .sun { grid-column: 1; grid-row: 1; }
-  .hour-strip > div { flex: 1 0 56px; }
 
   /* History: calendar beside the high/low chart. */
   .hist-row { display: grid; grid-template-columns: 1fr 1.2fr; gap: 16px; align-items: start; }

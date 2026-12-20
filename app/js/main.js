@@ -5,7 +5,6 @@ import { resolve } from "./sources.js";
 import { TAB, SMALL } from "./icons.js";
 import { esc, openAddStation, loading } from "./ui.js";
 import * as current from "./views/current.js";
-import * as forecast from "./views/forecast.js";
 import * as historyView from "./views/history.js";
 import * as mapView from "./views/map.js";
 import * as settingsView from "./views/settings.js";
@@ -14,7 +13,6 @@ const APP_STORE = "https://apps.apple.com/us/app/backyard-weather-pws/id67598791
 
 const TABS = [
   ["current", "Current", current],
-  ["forecast", "Forecast", forecast],
   ["history", "History", historyView],
   ["map", "Map", mapView],
   ["settings", "Settings", settingsView],
@@ -90,7 +88,7 @@ window.addEventListener("hashchange", draw);
 // Settings changes redraw everything except the map, which keeps its place.
 onChange(() => { if (route() !== "map") draw(); });
 // Fresh readings every five minutes while the page is open and visible.
-setInterval(() => { if (!document.hidden && ["current", "forecast"].includes(route()) && !document.querySelector(".sheet-wrap")) draw(); }, 5 * 60e3);
+setInterval(() => { if (!document.hidden && route() === "current" && !document.querySelector(".sheet-wrap")) draw(); }, 5 * 60e3);
 
 // ?station=KORD (or noaa:9414290, pws:ID) opens straight to a station, adding it if new.
 const want = new URLSearchParams(location.search).get("station");
