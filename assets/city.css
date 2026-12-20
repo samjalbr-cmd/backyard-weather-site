@@ -1,0 +1,49 @@
+/* City pages: one year at one airport. Builds on app.css. */
+
+.city { --maxw: 820px; max-width: var(--maxw); }
+.city-head { margin: 6px 0 18px; }
+.city-head h1 { font-size: clamp(2.2rem, 7vw, 3.2rem); line-height: 1.05; letter-spacing: -.03em; }
+.city-head .yr { color: var(--muted); font-weight: 600; font-size: .62em; letter-spacing: -.01em; }
+.city-head .sub { color: var(--muted); margin-top: 6px; }
+
+.extremes-wrap { margin: 6px 0 22px; }
+
+.stats {
+  display: grid; gap: 10px; margin-bottom: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+.stat {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  padding: 12px 14px; display: flex; flex-direction: column;
+}
+.stat dd { font-size: 1.55rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; order: 1; }
+.stat dt { font-size: .82rem; font-weight: 600; order: 2; }
+.stat span { font-size: .74rem; color: var(--muted); order: 3; }
+
+.city .chart-card { margin-top: 16px; }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.card-head h2 { font-size: 1rem; }
+.card-head span { color: var(--muted); font-size: .82rem; }
+.city svg { width: 100%; height: auto; display: block; }
+
+.table-scroll { overflow-x: auto; }
+.months { width: 100%; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.months th { text-align: right; color: var(--muted); font-weight: 600; font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.months td { text-align: right; padding: 7px 8px; border-bottom: 1px solid rgba(255,255,255,.04); }
+.months th:first-child, .months td:first-child { text-align: left; }
+
+.source { color: var(--muted); font-size: .8rem; margin-top: 22px; }
+
+/* Index */
+.city-list { list-style: none; display: grid; gap: 8px; }
+.city-list a {
+  display: flex; align-items: center; gap: 16px; padding: 14px 16px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px; color: var(--text);
+}
+.city-list a:hover { text-decoration: none; border-color: #3a4256; }
+.c-name { font-weight: 650; flex: 0 0 38%; }
+.c-span { flex: 1; display: flex; align-items: center; gap: 10px; font-variant-numeric: tabular-nums; }
+.c-track { flex: 1; position: relative; height: 8px; border-radius: 999px; background: rgba(255,255,255,.05); }
+.c-bar { position: absolute; top: 0; bottom: 0; border-radius: 999px; }
+.c-lo, .c-hi { font-weight: 700; font-size: .9rem; width: 3ch; }
+.c-lo { text-align: right; }
