@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Backyard Weather – PWS**
-Last updated: August 4, 2026
+Last updated: December 20, 2026
 
 ## Overview
 
@@ -46,6 +46,21 @@ If you would rather we never hold your API key, do not enable alerts on a person
 The app communicates with the following third-party service:
 
 - **Weather Underground (The Weather Company)** – used to retrieve weather data from personal weather stations. Your API key is sent directly to Weather Underground's servers in accordance with their [Privacy Policy](https://www.wunderground.com/privacy-policy) and [Terms of Service](https://www.wunderground.com/about/background).
+
+## The Web Version
+
+The web version at [backyard-weather.com/app](https://backyard-weather.com/app/) has no account and no server of its own holding your data. Your stations, settings and Weather Underground API key are kept in your browser's local storage on that device; clearing your browser data, or "Reset" in its Settings, removes them.
+
+Your browser fetches weather directly from the services it shows, so each sees an ordinary web request from you:
+
+- **National Weather Service** (api.weather.gov) – airport readings, forecasts, and station lookups by location.
+- **NOAA** – the Applied Climate Information System for daily history and records, and Tides & Currents for tide gauges.
+- **Weather Underground** – personal station readings, sent with the API key you enter, to Weather Underground only.
+- **Photon** (photon.komoot.io), an OpenStreetMap search service – the place name you type when adding a station.
+- **Esri** map tiles and the **cdnjs** copy of the Leaflet map library, on the Map tab.
+- Our own small service, for airport temperatures around the map, which receives only the map area in view.
+
+"Use My Location" asks your browser's permission. Your position goes only to the National Weather Service, to find the stations near you; it isn't stored, and it isn't sent to us.
 
 ## Subscriptions and Payments
 
