@@ -105,7 +105,7 @@
 
 <main>
   <h1>Privacy Policy</h1>
-  <p class="updated">Backyard Weather – PWS &nbsp;·&nbsp; Last updated: August 4, 2026</p>
+  <p class="updated">Backyard Weather – PWS &nbsp;·&nbsp; Last updated: December 20, 2026</p>
   <div class="ramp"></div>
 
   <div class="plain">
@@ -170,6 +170,24 @@
     <li><strong>Davis WeatherLink</strong> — Davis station observations, under Davis Instruments' own terms.</li>
     <li><strong>NOAA</strong> and <strong>Iowa State University Mesonet</strong> — public airport and tide gauge observations and historical archives.</li>
   </ul>
+
+  <h2>The web version</h2>
+  <p>
+    The web version at <a href="app/">backyard-weather.com/app</a> has no account and no server of its own
+    holding your data. Your stations, settings and Weather Underground API key are kept in your
+    browser's local storage on that device; clearing your browser data, or "Reset" in its Settings,
+    removes them.
+  </p>
+  <p>Your browser fetches weather directly from the services it shows, so each sees an ordinary web request from you:</p>
+  <ul>
+    <li><strong>National Weather Service</strong> (api.weather.gov) — airport readings, forecasts, and station lookups by location.</li>
+    <li><strong>NOAA</strong> — the Applied Climate Information System for daily history and records, and Tides &amp; Currents for tide gauges.</li>
+    <li><strong>Weather Underground</strong> — personal station readings, sent with the API key you enter, to Weather Underground only.</li>
+    <li><strong>Photon</strong> (photon.komoot.io), an OpenStreetMap search service — the place name you type when adding a station.</li>
+    <li><strong>Esri</strong> map tiles and the <strong>cdnjs</strong> copy of the Leaflet map library, on the Map tab.</li>
+    <li>Our own small service, for airport temperatures around the map, which receives only the map area in view.</li>
+  </ul>
+  <p>"Use My Location" asks your browser's permission. Your position goes only to the National Weather Service, to find the stations near you; it isn't stored, and it isn't sent to us.</p>
 
   <h2>Subscriptions and payments</h2>
   <p>
