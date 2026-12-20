@@ -1,10 +1,10 @@
 // Map tab: your stations with their current temperature, nearby airports, and tide gauges.
 
-import { settings, setActive, addStation, stationKey } from "../store.js";
-import { SOURCES, tideStations, resolve, TYPE_LABEL } from "../sources.js";
-import { colorFor } from "../colors.js";
-import { deg, fmt } from "../units.js";
-import { esc, loading } from "../ui.js";
+import { settings, setActive, addStation, stationKey } from "../store.js?v=202612201430";
+import { SOURCES, tideStations, resolve, TYPE_LABEL } from "../sources.js?v=202612201430";
+import { colorFor } from "../colors.js?v=202612201430";
+import { deg, fmt } from "../units.js?v=202612201430";
+import { esc, loading } from "../ui.js?v=202612201430";
 
 const NEARBY = "https://xpgs1i3dg2.execute-api.us-east-1.amazonaws.com/prod/public/nearby";
 
@@ -56,7 +56,9 @@ export async function render(root, st) {
     SOURCES[s.type].current(s).then((now) => {
       if (!now) return;
       const v = now.tempF ?? now.waterTempF;
-      m.setIcon(pin(v == null ? s.name : deg(v), colorFor(now.tempF != null ? "temperature" : "waterTemperature", v), "saved"));
+      // The station on view gets the app's heavier white outline; the others wear their colour.
+      const cls = s.key === (settings.activeKey ?? saved[0]?.key) ? "saved active" : "saved";
+      m.setIcon(pin(v == null ? s.name : deg(v), colorFor(now.tempF != null ? "temperature" : "waterTemperature", v), cls));
       s._now = now;
     }).catch(() => m.setIcon(pin(s.name, "#8e8e93", "saved")));
   }

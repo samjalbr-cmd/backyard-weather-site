@@ -1,24 +1,31 @@
-// History tab, free tier: the last month. Calendar coloured by a chosen metric, the daily
-// high/low chart, a month summary, and the detail behind any day.
+// History tab, free tier: the last month, laid out as the app's Overview. Period summary,
+// period records, the daily calendar coloured by a chosen metric, and that metric's chart.
 // Longer ranges, the year picker and yearly trends are Supporter features and aren't here.
 
-import { SOURCES } from "../sources.js";
-import { colorFor } from "../colors.js";
-import { calendar, rangeBars, lineChart } from "../charts.js";
-import { deg, fmt, temp, precip, speed, ymd, day, METRICS } from "../units.js";
-import { esc, stationRow, wireStationRow, errorCard, loading, sheet } from "../ui.js";
-import { settings } from "../store.js";
+import { SOURCES } from "../sources.js?v=202612201430";
+import { colorFor } from "../colors.js?v=202612201430";
+import { calendar, rangeBars, lineChart } from "../charts.js?v=202612201430";
+import { fmt, temp, precip, speed, ymd, day, METRICS, label as unit } from "../units.js?v=202612201430";
+import { stationRow, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612201430";
+import { SMALL } from "../icons.js?v=202612201430";
+import { settings } from "../store.js?v=202612201430";
 
 const DAYS = 30;
+const T = (f) => (f == null ? "—" : `${Math.round(temp(f))}${unit.temp()}`);
+const avgOf = (r) => r.avgF ?? (r.highF != null && r.lowF != null ? (r.highF + r.lowF) / 2 : null);
 
+// The app's calendar metrics (CalendarColorMetric), with the chart each one drives.
 const CAL_METRICS = {
-  high: { name: "High temp", scale: "temperature", value: (r) => r.highF, label: (v) => Math.round(temp(v)) },
-  low: { name: "Low temp", scale: "temperature", value: (r) => r.lowF, label: (v) => Math.round(temp(v)) },
-  avg: { name: "Avg temp", scale: "temperature", value: (r) => r.avgF ?? (r.highF != null && r.lowF != null ? (r.highF + r.lowF) / 2 : null), label: (v) => Math.round(temp(v)) },
-  rain: { name: "Rain", scale: "precipitationChart", value: (r) => r.precipIn, label: (v) => (v > 0 ? precip(v).toFixed(settings.units.precip === "mm" ? 0 : 2).replace(/^0\./, ".") : "0") },
-  gust: { name: "Wind gust", scale: "windGust", value: (r) => r.gustMph, label: (v) => Math.round(speed(v)) },
-  humidity: { name: "Humidity", scale: "humidity", value: (r) => r.humidity, label: (v) => Math.round(v) },
-  water: { name: "Water temp", scale: "waterTemperature", value: (r) => r.waterTempF, label: (v) => Math.round(temp(v)) },
+  high: { name: "High temp", title: "High Temperature", scale: "temperature", value: (r) => r.highF, label: T, bars: true },
+  low: { name: "Low temp", title: "Low Temperature", scale: "temperature", value: (r) => r.lowF, label: T, bars: true },
+  avg: { name: "Avg temp", title: "Average Temperature", scale: "temperature", value: avgOf, label: T, bars: true },
+  rain: { name: "Rain", title: "Precipitation", scale: "precipitationChart", value: (r) => r.precipIn, metric: "precipitation", key: "precipIn",
+    label: (v) => (precip(v) < 0.01 ? "" : precip(v).toFixed(precip(v) < 1 ? 2 : 1) + unit.precip()) },
+  gust: { name: "Wind gust", title: "Wind Gust", scale: "windGust", value: (r) => r.gustMph, metric: "windGust", key: "gustMph",
+    label: (v) => `${Math.round(speed(v))}${unit.speed()}` },
+  humidity: { name: "Humidity", title: "Humidity", scale: "humidity", value: (r) => r.humidity, metric: "humidity", key: "humidity",
+    label: (v) => `${Math.round(v)}%` },
+  water: { name: "Water temp", title: "Water Temperature", scale: "waterTemperature", value: (r) => r.waterTempF, metric: "waterTemp", key: "waterTempF", label: T },
 };
 
 let calMetric = "high";
@@ -47,86 +54,116 @@ export async function render(root, st, isCurrent) {
     if (!months.some(([y, m]) => y === ym[0] && m === ym[1])) months.push(ym);
   }
 
-  const withTemps = rows.filter((r) => r.highF != null);
-  const hot = withTemps.reduce((a, r) => (!a || r.highF > a.highF ? r : a), null);
-  const cold = rows.filter((r) => r.lowF != null).reduce((a, r) => (!a || r.lowF < a.lowF ? r : a), null);
-  const rainTotal = rows.reduce((a, r) => a + (r.precipIn ?? 0), 0);
-  const hasRain = rows.some((r) => r.precipIn != null);
-
   root.innerHTML = `
     ${stationRow(st)}
-    <div class="seg ranges"><button class="on">1 Month</button></div>
-    ${hot ? `<div class="summary">
-      <div><span>Warmest</span><b style="color:${colorFor("temperature", hot.highF)}">${deg(hot.highF)}</b><i>${short(hot.date)}</i></div>
-      <div><span>Coldest</span><b style="color:${colorFor("temperature", cold.lowF)}">${deg(cold.lowF)}</b><i>${short(cold.date)}</i></div>
-      ${hasRain ? `<div><span>Rain</span><b style="color:${colorFor("precipitation", rainTotal)}">${fmt("precipitation", rainTotal)}</b><i>${DAYS} days</i></div>` : ""}
-    </div>` : ""}
-    <div class="hist-row">
-    <div class="card">
-      <div class="card-head"><span class="card-title">CALENDAR</span>
-        <select class="pick" aria-label="Calendar colour">${available.map((k) => `<option value="${k}" ${k === calMetric ? "selected" : ""}>${CAL_METRICS[k].name}</option>`).join("")}</select></div>
+    <div class="pills"><button class="pill on">1 Month</button></div>
+    <div class="hist-top">${summary(rows)}${periodRecords(rows)}</div>
+    <div class="card cal-card">
+      <div class="card-head"><span class="card-label">${SMALL.calendar}Daily Calendar</span>
+        <label class="menu">${CAL_METRICS[calMetric].name}<select aria-label="Calendar colours">${available.map((k) => `<option value="${k}" ${k === calMetric ? "selected" : ""}>${CAL_METRICS[k].name}</option>`).join("")}</select>${SMALL.updown}</label></div>
+      <p class="hint">Tap any day for details</p>
       <div class="cal"></div>
-      <p class="muted small">Tap any day for details</p>
     </div>
-    ${withTemps.length ? `<div class="card">
-      <div class="card-head"><span class="card-title">DAILY HIGH &amp; LOW</span><span class="readout inline"></span></div>
-      <div class="range"></div>
-    </div>` : ""}
+    <div class="card metric-card">
+      <div class="card-head"><span class="card-label metric-title"></span><span class="read"></span></div>
+      <div class="metric-chart"></div>
     </div>
-    <div class="card">
-      <div class="card-title">MONTH BY MONTH</div>
-      <table class="mtable"><thead><tr><th>Month</th><th>High</th><th>Low</th><th>Rain</th><th>Gust</th></tr></thead>
-      <tbody>${months.map(([y, m]) => {
-        const mr = rows.filter((r) => r.date.startsWith(`${y}-${String(m).padStart(2, "0")}`));
-        const max = (k) => { const v = mr.map((r) => r[k]).filter((x) => x != null); return v.length ? Math.max(...v) : null; };
-        const min = (k) => { const v = mr.map((r) => r[k]).filter((x) => x != null); return v.length ? Math.min(...v) : null; };
-        const rain = mr.some((r) => r.precipIn != null) ? mr.reduce((a, r) => a + (r.precipIn ?? 0), 0) : null;
-        const name = new Date(Date.UTC(y, m - 1, 1)).toLocaleString(undefined, { month: "short", timeZone: "UTC" });
-        return `<tr><td>${name}</td><td style="color:${colorFor("temperature", max("highF"))}">${deg(max("highF"))}</td>
-          <td style="color:${colorFor("temperature", min("lowF"))}">${deg(min("lowF"))}</td>
-          <td>${rain == null ? "—" : fmt("precipitation", rain, { unit: false })}</td><td>${max("gustMph") == null ? "—" : fmt("windGust", max("gustMph"), { short: true, unit: false })}</td></tr>`;
-      }).join("")}</tbody></table>
-      <p class="muted small">Only the days in the last month. ${settings.units.precip}, ${METRICS.wind.unit()}.</p>
-    </div>
-    <p class="source muted small">${st.type === "metar" ? "Daily highs, lows and rain from NOAA's daily records; gusts from National Weather Service readings." : st.type === "noaa" ? "Daily figures worked out from NOAA Tides &amp; Currents readings." : "Daily summaries from Weather Underground."}</p>`;
+    <p class="source muted small">${st.type === "metar" ? "Daily highs, lows and rain from NOAA's daily records; gusts from National Weather Service readings." : st.type === "noaa" ? "Daily figures worked out from NOAA Tides &amp; Currents readings." : "Daily summaries from Weather Underground."} The iPhone app keeps years of history.</p>`;
   wireStationRow(root);
 
-  const drawCal = () => calendar(root.querySelector(".cal"), months, byDate, { ...CAL_METRICS[calMetric], from: ymd(Date.now() - (DAYS - 1) * 86400e3, st.tz), onPick: (d) => openDay(st, byDate.get(d)) });
-  drawCal();
-  root.querySelector(".pick").addEventListener("change", (e) => { calMetric = e.target.value; drawCal(); });
-  const range = root.querySelector(".range");
-  if (range) {
-    const ro = root.querySelector(".readout.inline");
-    rangeBars(range, rows, { height: 210, onPick: (r) => openDay(st, r), readout: ro, readoutIdle: "" });
-  }
+  const pick = (d) => openDay(st, typeof d === "string" ? byDate.get(d) : d);
+  const draw = () => {
+    const cm = CAL_METRICS[calMetric];
+    calendar(root.querySelector(".cal"), months, byDate, { ...cm, from: ymd(Date.now() - (DAYS - 1) * 86400e3, st.tz), onPick: pick });
+    root.querySelector(".metric-title").textContent = cm.title;
+    root.querySelector(".menu").firstChild.textContent = cm.name;
+    const el = root.querySelector(".metric-chart"), read = root.querySelector(".read");
+    const vals = rows.map(cm.value).filter((v) => v != null);
+    const avg = vals.length > 1 ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+    if (cm.bars) {
+      rangeBars(el, rows, {
+        height: 220, avg, onPick: pick,
+        onRead: (r) => { read.innerHTML = r ? `<b style="color:${colorFor("temperature", r.highF)}">${T(r.highF)}</b> / <b style="color:${colorFor("temperature", r.lowF)}">${T(r.lowF)}</b> <span>${short(r.date)}</span>` : ""; },
+      });
+    } else {
+      const pts = rows.filter((r) => cm.value(r) != null).map((r) => ({ t: Date.parse(r.date + "T12:00:00Z"), [cm.key]: cm.value(r), date: r.date }));
+      let under = null; // the day under the pointer, for a click to open
+      lineChart(el, pts, cm.metric, {
+        mode: "full", height: 220, tz: "UTC", daily: true, gap: 2.5 * 86400e3, avg: true, marks: false,
+        onRead: (p) => {
+          if (p) under = p.date;
+          read.innerHTML = p ? `<b style="color:${colorFor(cm.scale, p[cm.key])}">${fmt(cm.metric, p[cm.key])}</b> <span>${short(p.date)}</span>` : "";
+        },
+      });
+      el.onclick = () => { if (under) pick(under); };
+    }
+  };
+  draw();
+  root.querySelector(".menu select").addEventListener("change", (e) => { calMetric = e.target.value; draw(); });
 }
 
 const short = (d) => day(Date.parse(d + "T12:00:00Z"), "UTC", { month: "short", day: "numeric" });
 
-/** One day: its numbers, and its hour-by-hour temperature when the readings still reach back. */
+/** The app's period summary: average temperature, humidity and total rain, in one card. */
+function summary(rows) {
+  const temps = rows.map(avgOf).filter((v) => v != null);
+  const hums = rows.map((r) => r.humidity).filter((v) => v != null);
+  const rain = rows.some((r) => r.precipIn != null) ? rows.reduce((a, r) => a + (r.precipIn ?? 0), 0) : null;
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const cells = [];
+  if (temps.length) { const v = mean(temps); cells.push(`<div><b style="color:${colorFor("temperature", v)}">${T(v)}</b><span>Avg Temp</span></div>`); }
+  if (hums.length) { const v = mean(hums); cells.push(`<div><b style="color:${colorFor("humidity", v)}">${Math.round(v)}%</b><span>Humidity</span></div>`); }
+  if (rain != null) cells.push(`<div><b style="color:${colorFor("precipitationChart", rain)}">${fmt("precipitation", rain)}</b><span>Total Rain</span></div>`);
+  return cells.length ? `<div class="card summary">${cells.join("")}</div>` : "";
+}
+
+/** The app's Period Records: hottest, coldest, peak gust and most rain, each with its date. */
+function periodRecords(rows) {
+  const best = (f, cmp) => rows.filter((r) => f(r) != null).reduce((a, r) => (!a || cmp(f(r), f(a)) ? r : a), null);
+  const hot = best((r) => r.highF, (a, b) => a > b), cold = best((r) => r.lowF, (a, b) => a < b);
+  const gust = best((r) => r.gustMph, (a, b) => a > b), wet = best((r) => r.precipIn, (a, b) => a > b);
+  const cell = (label, value, color, date) => `<div class="rcell"><b style="color:${color}">${value}</b><span>${label}</span><small>${short(date)}</small></div>`;
+  const cells = [
+    hot && cell("Hottest", T(hot.highF), colorFor("temperature", hot.highF), hot.date),
+    cold && cell("Coldest", T(cold.lowF), colorFor("temperature", cold.lowF), cold.date),
+    gust && cell("Peak Gust", `${Math.round(speed(gust.gustMph))} ${unit.speed()}`, colorFor("wind", gust.gustMph), gust.date),
+    wet && wet.precipIn > 0 && cell("Most Rain", fmt("precipitation", wet.precipIn), colorFor("precipitationChart", wet.precipIn), wet.date),
+  ].filter(Boolean);
+  return cells.length ? `<div class="card period"><div class="card-head"><span class="card-label">${SMALL.trophyFill}Period Records</span></div><div class="rgrid">${cells.join("")}</div></div>` : "";
+}
+
+/** One day, as the app's day sheet: high, low and average, the day's figures, its hourly charts. */
 async function openDay(st, r) {
   if (!r) return;
   const title = day(Date.parse(r.date + "T12:00:00Z"), "UTC", { weekday: "long", month: "long", day: "numeric" });
-  const cell = (label, v, html) => (v == null ? "" : `<div><span>${label}</span><b>${html}</b></div>`);
+  const avg = avgOf(r);
+  const badge = (label, f) => `<div><b style="color:${colorFor("temperature", f)}">${T(f)}</b><span>${label}</span></div>`;
+  const stat = (label, value, color) => (value == null ? "" : `<div class="stat"><b style="color:${color}">${value}</b><span>${label}</span></div>`);
   const s = sheet(title, `
-    <div class="stats grid">
-      ${cell("High", r.highF, `<span style="color:${colorFor("temperature", r.highF)}">${deg(r.highF, 1)}</span>`)}
-      ${cell("Low", r.lowF, `<span style="color:${colorFor("temperature", r.lowF)}">${deg(r.lowF, 1)}</span>`)}
-      ${cell("Average", r.avgF, `<span style="color:${colorFor("temperature", r.avgF)}">${deg(r.avgF, 1)}</span>`)}
-      ${cell("Rain", r.precipIn, fmt("precipitation", r.precipIn))}
-      ${cell("Peak gust", r.gustMph, fmt("windGust", r.gustMph))}
-      ${cell("Humidity", r.humidity, fmt("humidity", r.humidity))}
-      ${cell("Pressure", r.pressureInHg, fmt("pressure", r.pressureInHg))}
-      ${cell("Water temp", r.waterTempF, fmt("waterTemp", r.waterTempF))}
+    ${r.highF != null ? `<div class="card summary">${badge("High", r.highF)}${badge("Low", r.lowF)}${badge("Avg", avg)}</div>` : ""}
+    <div class="stat-grid">
+      ${stat("Humidity", r.humidity == null ? null : `${Math.round(r.humidity)}%`, colorFor("humidity", r.humidity))}
+      ${stat("Peak Gust", r.gustMph == null ? null : `${Math.round(speed(r.gustMph))} ${unit.speed()}`, colorFor("wind", r.gustMph))}
+      ${stat("Precipitation", r.precipIn == null ? null : fmt("precipitation", r.precipIn), colorFor("precipitationChart", r.precipIn))}
+      ${stat("Pressure", r.pressureInHg == null ? null : fmt("pressure", r.pressureInHg), colorFor("pressure", r.pressureInHg * 33.8639))}
+      ${stat("Water Temp", r.waterTempF == null ? null : fmt("waterTemp", r.waterTempF), colorFor("waterTemperature", r.waterTempF))}
     </div>
-    <div class="readout"></div><div class="day-chart"></div>`, { wide: true });
+    <div class="day-charts"></div>`, { wide: true });
+  const box = s.el.querySelector(".day-charts");
   const age = (Date.now() - Date.parse(r.date + "T12:00:00Z")) / 86400e3;
-  const chartEl = s.el.querySelector(".day-chart");
-  if (age > 6.5) { chartEl.innerHTML = `<p class="muted small">Hour-by-hour readings on the web reach back seven days.</p>`; return; }
-  chartEl.innerHTML = loading();
+  if (age > 6.5) { box.innerHTML = `<p class="muted small pad">Hour-by-hour readings on the web reach back seven days. The iPhone app keeps them for every day.</p>`; return; }
+  box.innerHTML = loading("Loading hourly data…");
   try {
     const pts = (await SOURCES[st.type].series(st, 7)).filter((p) => ymd(p.t, st.tz) === r.date);
-    const metric = pts.some((p) => p.tempF != null) ? "temperature" : "waterLevel";
-    lineChart(chartEl, pts, metric, { height: 220, tz: st.tz, interactive: true, readout: s.el.querySelector(".readout"), readoutIdle: `<span>${esc(METRICS[metric].name)} through the day</span>` });
-  } catch { chartEl.innerHTML = ""; }
+    const list = ["temperature", "feelsLike", "dewPoint", "humidity", "wind", "pressure", "precipitation", "uv", "solar", "visibility", "waterTemp", "waterLevel"]
+      .filter((m) => pts.filter((p) => p[METRICS[m].key] != null).length > 1);
+    box.innerHTML = list.map((m) => `<div class="card day-chart"><div class="card-head"><span class="card-label">${SMALL[METRICS[m].icon]}${METRICS[m].name}</span><span class="read"></span></div><div class="dc"></div></div>`).join("");
+    box.querySelectorAll(".day-chart").forEach((card, i) => {
+      const m = list[i], read = card.querySelector(".read");
+      lineChart(card.querySelector(".dc"), pts, m, {
+        mode: "full", height: 170, tz: st.tz,
+        onRead: (p) => { read.innerHTML = p ? `<b style="color:${colorFor(METRICS[m].scale, m === "pressure" ? p[METRICS[m].key] * 33.8639 : p[METRICS[m].key])}">${fmt(m, p[METRICS[m].key])}</b>` : ""; },
+      });
+    });
+  } catch { box.innerHTML = ""; }
 }

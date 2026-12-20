@@ -9,8 +9,8 @@
 // Tide gauges: NOAA CO-OPS. Personal stations: Weather Underground with the owner's own key.
 // All three answer browsers directly, so the page talks to them with no server in between.
 
-import { settings } from "./store.js";
-import { ymd } from "./units.js";
+import { settings } from "./store.js?v=202612201430";
+import { ymd } from "./units.js?v=202612201430";
 
 const C2F = (c) => (c == null ? null : (c * 9) / 5 + 32);
 const num = (v) => {

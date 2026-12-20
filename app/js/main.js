@@ -1,13 +1,13 @@
 // The shell: tab bar, routing by hash, redraw on settings change and every five minutes.
 
-import { settings, onChange, activeStation, addStation, SITE } from "./store.js";
-import { resolve } from "./sources.js";
-import { TAB, SMALL } from "./icons.js";
-import { esc, openAddStation, loading } from "./ui.js";
-import * as current from "./views/current.js";
-import * as historyView from "./views/history.js";
-import * as mapView from "./views/map.js";
-import * as settingsView from "./views/settings.js";
+import { settings, onChange, activeStation, addStation, SITE } from "./store.js?v=202612201430";
+import { resolve } from "./sources.js?v=202612201430";
+import { TAB, SMALL } from "./icons.js?v=202612201430";
+import { esc, openAddStation, loading } from "./ui.js?v=202612201430";
+import * as current from "./views/current.js?v=202612201430";
+import * as historyView from "./views/history.js?v=202612201430";
+import * as mapView from "./views/map.js?v=202612201430";
+import * as settingsView from "./views/settings.js?v=202612201430";
 
 const APP_STORE = "https://apps.apple.com/us/app/backyard-weather-pws/id6759879178";
 
@@ -50,6 +50,7 @@ function draw() {
   document.title = `${name} · Backyard Weather`;
   document.querySelectorAll("#tabbar a, #topbar nav a").forEach((a) => a.classList.toggle("on", a.dataset.tab === id));
   document.body.dataset.tab = id;
+  document.documentElement.dataset.tab = id; // the page behind the body takes the tab's colour too
   view.className = `view v-${id}`;
   const mine = ++renderId;
   const isCurrent = () => mine === renderId;

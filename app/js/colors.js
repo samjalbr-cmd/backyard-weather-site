@@ -2,7 +2,7 @@
 // Values are in the app's canonical units: °F, mph, hPa, inches, %, statute miles, W/m².
 // Only the three free presets are here: Classic, Vivid and Monochrome.
 
-import { settings } from "./store.js";
+import { settings } from "./store.js?v=202612201430";
 
 const CLASSIC = {
   temperature: [[0, "A020F0"], [20, "ADD8E6"], [30, "E0FFFF"], [40, "00FFFF"], [50, "B0E57C"], [60, "008000"],

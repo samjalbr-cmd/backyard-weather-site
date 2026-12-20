@@ -13,6 +13,7 @@ const DEFAULTS = {
   clock: "12",
   preset: "classic",
   wuKey: "",
+  chartSpan: 1,          // 1 or 7: the 24H / 7D switch over the Current tab's charts
 };
 
 function load() {
@@ -27,9 +28,10 @@ function load() {
 export const settings = load();
 const listeners = new Set();
 
-export function save() {
+/** Store the settings. `quiet` skips the redraw, for choices a view has already applied. */
+export function save({ quiet = false } = {}) {
   localStorage.setItem(KEY, JSON.stringify(settings));
-  listeners.forEach((f) => f());
+  if (!quiet) listeners.forEach((f) => f());
 }
 export function onChange(f) { listeners.add(f); return () => listeners.delete(f); }
 

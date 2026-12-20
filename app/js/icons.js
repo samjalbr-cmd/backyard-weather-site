@@ -67,6 +67,9 @@ export const SMALL = {
   chevron: s(`<path d="M9 5l7 7-7 7"/>`, 'width="15" height="15"'),
   expand: s(`<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>`, 'width="13" height="13"'),
   trophy: s(`<path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8 20h8"/>`, 'width="16" height="16"'),
+  trophyFill: `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M7 3h10v1.5h3.2a.8.8 0 0 1 .8.9c-.3 2.9-2 4.6-4.4 5A5 5 0 0 1 13 13.8V17h3a1 1 0 0 1 1 1v2.2H7V18a1 1 0 0 1 1-1h3v-3.2a5 5 0 0 1-3.6-3.4C5 10 3.3 8.3 3 5.4a.8.8 0 0 1 .8-.9H7V3zm10 3v2.8c1.2-.4 2-1.3 2.3-2.8H17zM7 6H4.7C5 7.5 5.8 8.4 7 8.8V6z"/></svg>`,
+  updown: s(`<path d="M8 9.5 12 5.5l4 4M8 14.5l4 4 4-4"/>`, 'width="13" height="13"'),
+  calendar: s(`<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>`, 'width="13" height="13"'),
   plus: s(`<path d="M12 5v14M5 12h14"/>`, 'width="18" height="18"'),
   close: s(`<path d="M6 6l12 12M18 6 6 18"/>`, 'width="18" height="18"'),
   check: s(`<path d="M5 12.5l4.5 4.5L19 7.5"/>`, 'width="18" height="18"'),
@@ -78,5 +81,5 @@ export const SMALL = {
 /** Wind arrow pointing where the wind blows to, as the app draws it. */
 export function windArrow(dirDeg, color = "#64D2FF", size = 18) {
   if (dirDeg == null) return "";
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" style="transform:rotate(${(dirDeg + 180) % 360}deg)" aria-hidden="true"><path d="M12 3v17M12 3l-5 6M12 3l5 6" stroke="${color}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<svg class="warrow" width="${size}" height="${size}" viewBox="0 0 24 24" style="transform:rotate(${(dirDeg + 180) % 360}deg)" aria-hidden="true"><path d="M12 3.5v17M12 3.5l-6 6.5M12 3.5l6 6.5" stroke="${color}" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
