@@ -1,10 +1,10 @@
 // Map tab: your stations with their current temperature, nearby airports, and tide gauges.
 
-import { settings, setActive, addStation, stationKey } from "../store.js?v=202612211300";
-import { SOURCES, tideStations, resolve, TYPE_LABEL } from "../sources.js?v=202612211300";
-import { colorFor } from "../colors.js?v=202612211300";
-import { deg, fmt } from "../units.js?v=202612211300";
-import { esc, loading } from "../ui.js?v=202612211300";
+import { settings, setActive, addStation, stationKey } from "../store.js?v=202612221000";
+import { SOURCES, tideStations, resolve, TYPE_LABEL } from "../sources.js?v=202612221000";
+import { colorFor } from "../colors.js?v=202612221000";
+import { deg, fmt } from "../units.js?v=202612221000";
+import { esc, loading } from "../ui.js?v=202612221000";
 
 const NEARBY = "https://xpgs1i3dg2.execute-api.us-east-1.amazonaws.com/prod/public/nearby";
 
