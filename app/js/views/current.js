@@ -2,13 +2,13 @@
 // hours, the readings grid, today's records, then a chart card per metric under HISTORY with
 // the 24H / 7D switch.
 
-import { SOURCES, presentMetrics } from "../sources.js?v=202612201430";
-import { METRICS, fmt, compass, ymd, deg, time, day, scaleValue } from "../units.js?v=202612201430";
-import { colorFor } from "../colors.js?v=202612201430";
-import { lineChart } from "../charts.js?v=202612201430";
-import { SMALL, windArrow } from "../icons.js?v=202612201430";
-import { esc, stationRow, updatedCaption, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612201430";
-import { settings, save } from "../store.js?v=202612201430";
+import { SOURCES, presentMetrics } from "../sources.js?v=202612211100";
+import { METRICS, fmt, compass, ymd, deg, time, day, scaleValue } from "../units.js?v=202612211100";
+import { colorFor } from "../colors.js?v=202612211100";
+import { lineChart } from "../charts.js?v=202612211100";
+import { SMALL, windArrow } from "../icons.js?v=202612211100";
+import { esc, stationRow, updatedCaption, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612211100";
+import { settings, save } from "../store.js?v=202612211100";
 
 const c = (metricId, v) => colorFor(METRICS[metricId].scale, scaleValue(metricId, v));
 const TEMP_LIKE = ["temperature", "feelsLike", "dewPoint", "waterTemp"];
@@ -166,7 +166,7 @@ async function records(el, st, now) {
     sheet(title, `<div class="card-list">${r.recent.map((y) => `
       <div class="list-row static"><span class="row-text"><b>${y.year}</b></span>
       <span class="hl"><b style="color:${colorFor("temperature", y.highF)}">${deg(y.highF)}</b><i>/</i><b style="color:${colorFor("temperature", y.lowF)}">${deg(y.lowF)}</b></span></div>`).join("")}</div>
-      <p class="muted small pad">High and low on ${esc(title)} in each of the last three years, from NOAA's daily records. Every year in the archive is in the iPhone app.</p>`);
+      <p class="muted small pad">High and low on ${esc(title)} in each of the last three years, from NOAA's daily records.</p>`);
   });
 }
 

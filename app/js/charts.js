@@ -3,8 +3,8 @@
 // by value along the metric's scale, horizontal grid lines, a white dot on the latest reading
 // and coloured dots on the high and the low.
 
-import { colorFor } from "./colors.js?v=202612201430";
-import { METRICS, scaleValue, fmt, hour, day, time, temp, deg, label as unitLabel } from "./units.js?v=202612201430";
+import { colorFor } from "./colors.js?v=202612211100";
+import { METRICS, scaleValue, fmt, hour, day, time, temp, deg, label as unitLabel } from "./units.js?v=202612211100";
 
 let gid = 0;
 const NS = 'xmlns="http://www.w3.org/2000/svg"';
@@ -172,7 +172,7 @@ export function lineChart(el, points, metricId, opts = {}) {
     if (mode === "full") g += timeAxis(x, t0, t1, W, H, padL, padR, padT, padB, opts);
 
     // The line: bucketed for drawing, broken across gaps.
-    const cap = opts.maxPoints ?? (mode === "compact" ? 56 : (t1 - t0) > 2 * 86400e3 ? 168 : 144);
+    const cap = opts.maxPoints ?? (opts.daily ? pts.length : mode === "compact" ? 56 : (t1 - t0) > 2 * 86400e3 ? 168 : 144);
     const gap = opts.gap ?? 3 * 3600e3;
     const segs = [];
     let run = [];
@@ -280,20 +280,41 @@ export function lineChart(el, points, metricId, opts = {}) {
   });
 }
 
+/**
+ * Labels for a run of days: dates across a month or two, month names (on the 1st) beyond.
+ * `xOf(t)` places a day (noon UTC); returns grid lines and labels.
+ */
+function dayAxis(xOf, t0, t1, inner, H, padT, padB) {
+  let out = "";
+  const days = Math.round((t1 - t0) / 86400e3) + 1;
+  const line = (xx) => `<line class="gl" x1="${xx}" x2="${xx}" y1="${padT}" y2="${H - padB}"/>`;
+  if (days > 62) {
+    const firsts = [];
+    for (let t = t0; t <= t1 + 1; t += 86400e3) if (new Date(t).getUTCDate() === 1) firsts.push(t);
+    const room = Math.max(2, Math.floor(inner / 44));
+    const every = Math.ceil(firsts.length / room);
+    firsts.forEach((t, i) => {
+      if (i % every) return;
+      const xx = xOf(t).toFixed(1);
+      out += line(xx) + `<text class="ax" x="${(+xx + 4).toFixed(1)}" y="${H - 6}" text-anchor="start">${day(t, "UTC", { month: "short" })}</text>`;
+    });
+    return out;
+  }
+  const room = Math.max(2, Math.floor(inner / 70));
+  const stepDays = [1, 2, 7, 14].find((s2) => days / s2 <= room) ?? 30;
+  for (let t = t0; t <= t1 + 1; t += stepDays * 86400e3) {
+    const xx = xOf(t).toFixed(1);
+    out += line(xx) + `<text class="ax" x="${xx}" y="${H - 6}" text-anchor="middle">${day(t, "UTC", { month: "short", day: "numeric" })}</text>`;
+  }
+  return out;
+}
+
 /** Time labels: hours across a day, weekdays across a week, dates across a month. */
 function timeAxis(x, t0, t1, W, H, padL, padR, padT, padB, opts) {
   const span = t1 - t0, tz = opts.tz;
   let out = "";
   const room = Math.max(2, Math.floor((W - padL - padR) / 70));
-  if (opts.daily) {
-    const stepDays = [1, 2, 7, 14].find((s) => span / (s * 86400e3) <= room) ?? 30;
-    for (let t = t0; t <= t1 + 1; t += stepDays * 86400e3) {
-      const xx = x(t).toFixed(1);
-      out += `<line class="gl" x1="${xx}" x2="${xx}" y1="${padT}" y2="${H - padB}"/>`;
-      out += `<text class="ax" x="${xx}" y="${H - 6}" text-anchor="middle">${day(t, "UTC", { month: "short", day: "numeric" })}</text>`;
-    }
-    return out;
-  }
+  if (opts.daily) return dayAxis(x, t0, t1, W - padL - padR, H, padT, padB);
   if (span > 2 * 86400e3) {
     for (let t = t0 - localMs(t0, tz) + 86400e3; t < t1; t += 86400e3) {
       const xx = x(t);
@@ -345,14 +366,9 @@ export function rangeBars(el, rows, opts = {}) {
       const yy = y(v).toFixed(1);
       g += `<line class="gl" x1="${padL}" x2="${W - padR}" y1="${yy}" y2="${yy}"/><text class="ax" x="${padL - 6}" y="${+yy + 3.5}" text-anchor="end">${labs[i]}</text>`;
     });
-    const room = Math.max(2, Math.floor(inner / 70));
-    const stepDays = [1, 2, 7, 14].find((s) => n / s <= room) ?? 30;
-    for (let i = 0; i < n; i += stepDays) {
-      const xx = xt(dayT(data[i])).toFixed(1);
-      g += `<line class="gl" x1="${xx}" x2="${xx}" y1="${padT}" y2="${H - padB}"/>`;
-      g += `<text class="ax" x="${xx}" y="${H - 6}" text-anchor="middle">${day(dayT(data[i]), "UTC", { month: "short", day: "numeric" })}</text>`;
-    }
-    const bw = Math.max(3, Math.min(16, slot * 0.62));
+    g += dayAxis(xt, t0, t1, inner, H, padT, padB);
+    // A month of bars has gaps between them; a year packs them edge to edge, as the app's does.
+    const bw = slot >= 5 ? Math.min(16, slot * 0.62) : Math.max(1, slot * 0.9);
     const bars = data.map((r) => {
       const y1 = y(temp(r.highF)), y2 = y(temp(r.lowF)), xx = xt(dayT(r));
       return `<rect x="${(xx - bw / 2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(3, y2 - y1).toFixed(1)}" rx="${Math.min(bw / 2, 3)}" fill="url(#${grad.id})"/>`;

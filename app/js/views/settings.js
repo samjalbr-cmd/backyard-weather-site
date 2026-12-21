@@ -1,10 +1,10 @@
 // Settings: stations, units, time, colour theme, the Weather Underground key, and about.
 
-import { settings, save, SITE } from "../store.js?v=202612201430";
-import { PRESETS, scaleGradient } from "../colors.js?v=202612201430";
-import { TYPE_LABEL, clearCache } from "../sources.js?v=202612201430";
-import { esc, openStations, openAddStation } from "../ui.js?v=202612201430";
-import { SMALL } from "../icons.js?v=202612201430";
+import { settings, save, SITE } from "../store.js?v=202612211100";
+import { PRESETS, scaleGradient } from "../colors.js?v=202612211100";
+import { TYPE_LABEL, clearCache } from "../sources.js?v=202612211100";
+import { esc, openStations, openAddStation } from "../ui.js?v=202612211100";
+import { SMALL } from "../icons.js?v=202612211100";
 
 const APP_STORE = "https://apps.apple.com/us/app/backyard-weather-pws/id6759879178";
 

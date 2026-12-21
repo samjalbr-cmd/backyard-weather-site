@@ -183,6 +183,15 @@ button.cd:hover { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .85); }
 .metric-card { padding: 16px 12px 8px 8px; }
 .metric-card .card-head { padding-left: 8px; }
 
+/* Monthly Summary: a header row, then striped rows with each value in its colour. */
+.mtable-wrap { border: 1px solid var(--sep); border-radius: var(--r-inner); overflow: auto; }
+.mtable { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+.mtable th { color: var(--muted); font-weight: 400; font-size: 13px; text-align: right; padding: 9px 14px; background: rgba(255, 255, 255, .03); }
+.mtable td { text-align: right; padding: 10px 14px; font-weight: 500; white-space: nowrap; }
+.mtable th:first-child, .mtable td:first-child { text-align: left; color: var(--text); }
+.mtable tbody tr:nth-child(odd) { background: rgba(255, 255, 255, .045); }
+.mtable tbody tr:nth-child(even) { background: var(--inner); }
+
 /* The day sheet (DayDetailView). */
 .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
 .stat-grid:empty { display: none; }
@@ -386,8 +395,10 @@ body[data-tab="map"] .sitefoot { display: none; }
   /* History: the summary beside the period's records, then the calendar and the chart. */
   .hist-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 14px; align-items: stretch; }
   .hist-top .summary { height: 100%; }
-  .rgrid { grid-template-columns: repeat(4, 1fr); }
-  .cal { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; }
+  .rgrid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .cal { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 28px; }
+  .cal.many { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+  .cal.many .cd small { font-size: 9px; }
   .cd b { font-size: 13px; }
   .cd small { font-size: 10px; }
 

@@ -9,8 +9,8 @@
 // Tide gauges: NOAA CO-OPS. Personal stations: Weather Underground with the owner's own key.
 // All three answer browsers directly, so the page talks to them with no server in between.
 
-import { settings } from "./store.js?v=202612201430";
-import { ymd } from "./units.js?v=202612201430";
+import { settings } from "./store.js?v=202612211100";
+import { ymd } from "./units.js?v=202612211100";
 
 const C2F = (c) => (c == null ? null : (c * 9) / 5 + 32);
 const num = (v) => {
@@ -78,6 +78,7 @@ export function dailyFromSeries(points, tz) {
     humidity: pick(rows, "humidity", mean),
     pressureInHg: pick(rows, "pressureInHg", mean),
     waterTempF: pick(rows, "waterTempF", mean),
+    waterLevelFt: pick(rows, "waterLevelFt", mean),
   }));
 }
 
@@ -262,16 +263,21 @@ function tidyAirportName(n = "") {
 const COOPS = "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter";
 
 function coops(id, product, extra) {
-  const datum = product === "water_level" ? "&datum=MLLW" : "";
+  const datum = product === "water_level" || product === "hourly_height" ? "&datum=MLLW" : "";
   return `${COOPS}?station=${id}&product=${product}&units=english&time_zone=gmt&format=json&application=backyard_weather${datum}&${extra}`;
 }
 
 async function coopsSeries(id, hours) {
   const hourly = hours > 72 ? "&interval=h" : "";
-  const get = (p, h = hourly) => getJSON(coops(id, p, `range=${hours}${h}`)).then((d) => d?.data ?? []).catch(() => []);
-  const [wl, wt, at, wind, pr] = await Promise.all([
-    get("water_level", ""), get("water_temperature"), get("air_temperature"), get("wind"), get("air_pressure"),
+  const get = (p, h = hourly, range = hours) => getJSON(coops(id, p, `range=${range}${h}`)).then((d) => d?.data ?? []).catch(() => []);
+  // Six-minute water levels come at most 31 days at a time; further back, NOAA's hourly
+  // heights cover the rest, and the recent six-minute readings are laid over them.
+  const long = hours > 744;
+  const [wlOld, wlNew, wt, at, wind, pr] = await Promise.all([
+    long ? get("hourly_height", "") : Promise.resolve([]), get("water_level", "", long ? 744 : hours),
+    get("water_temperature"), get("air_temperature"), get("wind"), get("air_pressure"),
   ]);
+  const wl = [...wlOld, ...wlNew];
   const by = new Map();
   const at6 = (t) => Math.round(Date.parse(t.replace(" ", "T") + ":00Z") / 360e3) * 360e3;
   const put = (rows, f) => rows.forEach((r) => {

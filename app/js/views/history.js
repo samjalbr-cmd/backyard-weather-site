@@ -1,16 +1,21 @@
-// History tab, free tier: the last month, laid out as the app's Overview. Period summary,
-// period records, the daily calendar coloured by a chosen metric, and that metric's chart.
-// Longer ranges, the year picker and yearly trends are Supporter features and aren't here.
+// History tab, laid out as the app's Overview: the range pills, period summary, period
+// records, the daily calendar coloured by a chosen metric, that metric's chart, and the
+// monthly summary for the longer ranges. Up to a year back, free.
 
-import { SOURCES } from "../sources.js?v=202612201430";
-import { colorFor } from "../colors.js?v=202612201430";
-import { calendar, rangeBars, lineChart } from "../charts.js?v=202612201430";
-import { fmt, temp, precip, speed, ymd, day, METRICS, label as unit } from "../units.js?v=202612201430";
-import { stationRow, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612201430";
-import { SMALL } from "../icons.js?v=202612201430";
-import { settings } from "../store.js?v=202612201430";
+import { SOURCES } from "../sources.js?v=202612211100";
+import { colorFor } from "../colors.js?v=202612211100";
+import { calendar, rangeBars, lineChart } from "../charts.js?v=202612211100";
+import { fmt, temp, precip, speed, ymd, day, METRICS, label as unit } from "../units.js?v=202612211100";
+import { stationRow, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612211100";
+import { SMALL } from "../icons.js?v=202612211100";
+import { settings } from "../store.js?v=202612211100";
 
-const DAYS = 30;
+// The ranges on offer. A personal station stays at a month: Weather Underground takes one
+// request per day and limits a key to about 30 a minute, so a year would be 365 requests.
+const RANGES = [[30, "1 Month"], [91, "3 Months"], [182, "6 Months"], [365, "1 Year"]];
+const rangesFor = (st) => (st.type === "pws" ? RANGES.slice(0, 1) : RANGES);
+let DAYS = 30;
+let token = 0; // the latest render; a slower, older request must not draw over it
 const T = (f) => (f == null ? "—" : `${Math.round(temp(f))}${unit.temp()}`);
 const avgOf = (r) => r.avgF ?? (r.highF != null && r.lowF != null ? (r.highF + r.lowF) / 2 : null);
 
@@ -25,28 +30,57 @@ const CAL_METRICS = {
     label: (v) => `${Math.round(speed(v))}${unit.speed()}` },
   humidity: { name: "Humidity", title: "Humidity", scale: "humidity", value: (r) => r.humidity, metric: "humidity", key: "humidity",
     label: (v) => `${Math.round(v)}%` },
+  level: { name: "Water level", title: "Water Level", scale: "waterLevel", value: (r) => r.waterLevelFt, metric: "waterLevel", key: "waterLevelFt",
+    label: (v) => `${v.toFixed(1)}ft` },
   water: { name: "Water temp", title: "Water Temperature", scale: "waterTemperature", value: (r) => r.waterTempF, metric: "waterTemp", key: "waterTempF", label: T },
 };
 
 let calMetric = "high";
 
+/**
+ * Keep only the fields the range really has. An airport's daily archive has no gusts or
+ * humidity, so those exist only for the last week of readings; shown against a year they
+ * would pass a week's figure off as the year's. A field counts when half the days have it.
+ */
+function covered(rows) {
+  const keep = (k) => rows.filter((r) => r[k] != null).length >= rows.length / 2;
+  const drop = ["gustMph", "humidity", "pressureInHg"].filter((k) => !keep(k));
+  return drop.length ? rows.map((r) => { const c = { ...r }; drop.forEach((k) => delete c[k]); return c; }) : rows;
+}
+
+const pills = (st) => `<div class="pills">${rangesFor(st).map(([d, name]) => `<button class="pill${d === DAYS ? " on" : ""}" data-days="${d}">${name}</button>`).join("")}</div>`;
+function wirePills(root, st, isCurrent) {
+  root.querySelectorAll("[data-days]").forEach((b) => b.addEventListener("click", () => {
+    if (+b.dataset.days === DAYS) return;
+    DAYS = +b.dataset.days;
+    render(root, st, isCurrent);
+  }));
+}
+
 export async function render(root, st, isCurrent) {
-  root.innerHTML = stationRow(st) + loading("Loading history…");
+  if (!rangesFor(st).some(([d]) => d === DAYS)) DAYS = 30;
+  const mine = ++token;
+  const live = () => isCurrent() && mine === token;
+  const label = RANGES.find(([d]) => d === DAYS)[1].toLowerCase();
+  root.innerHTML = stationRow(st) + pills(st) + loading(`Loading ${label} of history…`);
+  wirePills(root, st, isCurrent);
   wireStationRow(root);
   let rows;
   try { rows = await SOURCES[st.type].daily(st, DAYS); } catch (e) {
-    if (!isCurrent()) return;
+    if (!live()) return;
     root.innerHTML = stationRow(st) + errorCard(e);
     wireStationRow(root);
     root.querySelector('[data-action="retry"]')?.addEventListener("click", () => render(root, st, isCurrent));
     return;
   }
-  if (!isCurrent()) return;
+  if (!live()) return;
+  // The day sheet keeps every figure a day has; the range-wide views use only covered ones.
   const byDate = new Map(rows.map((r) => [r.date, r]));
+  rows = covered(rows);
   const available = Object.entries(CAL_METRICS).filter(([, m]) => rows.some((r) => m.value(r) != null)).map(([k]) => k);
   if (!available.includes(calMetric)) calMetric = available[0] ?? "high";
 
-  // Months the last 30 days touch, oldest first.
+  // Months the range touches, oldest first.
   const months = [];
   for (let i = DAYS - 1; i >= 0; i--) {
     const d = ymd(Date.now() - i * 86400e3, st.tz);
@@ -56,20 +90,22 @@ export async function render(root, st, isCurrent) {
 
   root.innerHTML = `
     ${stationRow(st)}
-    <div class="pills"><button class="pill on">1 Month</button></div>
+    ${pills(st)}
     <div class="hist-top">${summary(rows)}${periodRecords(rows)}</div>
     <div class="card cal-card">
       <div class="card-head"><span class="card-label">${SMALL.calendar}Daily Calendar</span>
         <label class="menu">${CAL_METRICS[calMetric].name}<select aria-label="Calendar colours">${available.map((k) => `<option value="${k}" ${k === calMetric ? "selected" : ""}>${CAL_METRICS[k].name}</option>`).join("")}</select>${SMALL.updown}</label></div>
       <p class="hint">Tap any day for details</p>
-      <div class="cal"></div>
+      <div class="cal${months.length > 3 ? " many" : ""}"></div>
     </div>
     <div class="card metric-card">
       <div class="card-head"><span class="card-label metric-title"></span><span class="read"></span></div>
       <div class="metric-chart"></div>
     </div>
-    <p class="source muted small">${st.type === "metar" ? "Daily highs, lows and rain from NOAA's daily records; gusts from National Weather Service readings." : st.type === "noaa" ? "Daily figures worked out from NOAA Tides &amp; Currents readings." : "Daily summaries from Weather Underground."} The iPhone app keeps years of history.</p>`;
+    ${DAYS > 91 ? monthlyTable(months, rows) : ""}
+    <p class="source muted small">${st.type === "metar" ? "Daily highs, lows and rain from NOAA's daily records; gusts from National Weather Service readings." : st.type === "noaa" ? "Daily figures worked out from NOAA Tides &amp; Currents readings." : "Daily summaries from Weather Underground."}</p>`;
   wireStationRow(root);
+  wirePills(root, st, isCurrent);
 
   const pick = (d) => openDay(st, typeof d === "string" ? byDate.get(d) : d);
   const draw = () => {
@@ -103,6 +139,31 @@ export async function render(root, st, isCurrent) {
 }
 
 const short = (d) => day(Date.parse(d + "T12:00:00Z"), "UTC", { month: "short", day: "numeric" });
+
+/** The app's Monthly Summary: each month's extremes, average and rain, coloured by value. */
+function monthlyTable(months, rows) {
+  const hasGust = rows.some((r) => r.gustMph != null);
+  const hasRain = rows.some((r) => r.precipIn != null);
+  const body = [...months].reverse().map(([y, m]) => {
+    const mr = rows.filter((r) => r.date.startsWith(`${y}-${String(m).padStart(2, "0")}`));
+    if (!mr.length) return "";
+    const vals = (f) => mr.map(f).filter((v) => v != null);
+    const max = (f) => { const v = vals(f); return v.length ? Math.max(...v) : null; };
+    const min = (f) => { const v = vals(f); return v.length ? Math.min(...v) : null; };
+    const mean = (f) => { const v = vals(f); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+    const rain = hasRain ? mr.reduce((a, r) => a + (r.precipIn ?? 0), 0) : null;
+    const td = (v, color, text) => `<td style="color:${v == null ? "var(--muted)" : color}">${v == null ? "—" : text}</td>`;
+    const hi = max((r) => r.highF), lo = min((r) => r.lowF), av = mean(avgOf), g = max((r) => r.gustMph);
+    const name = new Date(Date.UTC(y, m - 1, 1)).toLocaleString(undefined, { month: "short", year: "numeric", timeZone: "UTC" });
+    return `<tr><td>${name}</td>${td(hi, colorFor("temperature", hi), T(hi))}${td(lo, colorFor("temperature", lo), T(lo))}
+      ${hasRain ? td(rain, colorFor("precipitationChart", rain), fmt("precipitation", rain)) : ""}
+      ${hasGust ? td(g, colorFor("windGust", g), `${Math.round(speed(g ?? 0))} ${unit.speed()}`) : ""}
+      ${td(av, colorFor("temperature", av), T(av))}</tr>`;
+  }).join("");
+  return `<div class="card mtable-card"><div class="card-head"><span class="card-label">${SMALL.calendar}Monthly Summary</span></div>
+    <div class="mtable-wrap"><table class="mtable"><thead><tr><th>Month</th><th>High</th><th>Low</th>${hasRain ? "<th>Rain</th>" : ""}${hasGust ? "<th>Gust</th>" : ""}<th>Avg temp</th></tr></thead>
+    <tbody>${body}</tbody></table></div></div>`;
+}
 
 /** The app's period summary: average temperature, humidity and total rain, in one card. */
 function summary(rows) {
@@ -151,7 +212,7 @@ async function openDay(st, r) {
     <div class="day-charts"></div>`, { wide: true });
   const box = s.el.querySelector(".day-charts");
   const age = (Date.now() - Date.parse(r.date + "T12:00:00Z")) / 86400e3;
-  if (age > 6.5) { box.innerHTML = `<p class="muted small pad">Hour-by-hour readings on the web reach back seven days. The iPhone app keeps them for every day.</p>`; return; }
+  if (age > 6.5) { box.innerHTML = `<p class="muted small pad">Hour-by-hour readings reach back seven days; this day's figures above come from the daily record.</p>`; return; }
   box.innerHTML = loading("Loading hourly data…");
   try {
     const pts = (await SOURCES[st.type].series(st, 7)).filter((p) => ymd(p.t, st.tz) === r.date);

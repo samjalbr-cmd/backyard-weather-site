@@ -1,13 +1,13 @@
 // The shell: tab bar, routing by hash, redraw on settings change and every five minutes.
 
-import { settings, onChange, activeStation, addStation, SITE } from "./store.js?v=202612201430";
-import { resolve } from "./sources.js?v=202612201430";
-import { TAB, SMALL } from "./icons.js?v=202612201430";
-import { esc, openAddStation, loading } from "./ui.js?v=202612201430";
-import * as current from "./views/current.js?v=202612201430";
-import * as historyView from "./views/history.js?v=202612201430";
-import * as mapView from "./views/map.js?v=202612201430";
-import * as settingsView from "./views/settings.js?v=202612201430";
+import { settings, onChange, activeStation, addStation, SITE } from "./store.js?v=202612211100";
+import { resolve } from "./sources.js?v=202612211100";
+import { TAB, SMALL } from "./icons.js?v=202612211100";
+import { esc, openAddStation, loading } from "./ui.js?v=202612211100";
+import * as current from "./views/current.js?v=202612211100";
+import * as historyView from "./views/history.js?v=202612211100";
+import * as mapView from "./views/map.js?v=202612211100";
+import * as settingsView from "./views/settings.js?v=202612211100";
 
 const APP_STORE = "https://apps.apple.com/us/app/backyard-weather-pws/id6759879178";
 
@@ -70,7 +70,7 @@ function welcome() {
   view.innerHTML = `<div class="welcome">
     <img src="${SITE}assets/icon-180.png" alt="" width="84" height="84" />
     <h1>Backyard Weather</h1>
-    <p class="muted">Live conditions, charts and a month of history from any US airport, NOAA tide gauge, or
+    <p class="muted">Live conditions, charts and a year of history from any US airport, NOAA tide gauge, or
     your own weather station.</p>
     <button class="btn wide" data-add>${SMALL.plus} Add a Station</button>
     <p class="muted small">or try one</p>

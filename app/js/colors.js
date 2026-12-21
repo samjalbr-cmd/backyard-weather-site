@@ -1,8 +1,8 @@
 // The app's colour scales, stop for stop (Shared/MetricColorScales.swift → defaultStops).
 // Values are in the app's canonical units: °F, mph, hPa, inches, %, statute miles, W/m².
-// Only the three free presets are here: Classic, Vivid and Monochrome.
+// All nine of the app's themes: the website is free in full.
 
-import { settings } from "./store.js?v=202612201430";
+import { settings } from "./store.js?v=202612211100";
 
 const CLASSIC = {
   temperature: [[0, "A020F0"], [20, "ADD8E6"], [30, "E0FFFF"], [40, "00FFFF"], [50, "B0E57C"], [60, "008000"],
@@ -27,18 +27,60 @@ const VIVID_MAP = {
   "32CD32": "22C55E", "4682B4": "3B82F6", "000080": "1E3A8A",
 };
 
+const OCEAN_MAP = {
+  A020F0: "312E81", ADD8E6: "BAE6FD", E0FFFF: "E0F2FE", "00FFFF": "22D3EE", B0E57C: "5EEAD4", "008000": "0F766E",
+  FFFF00: "FDE047", FFA500: "FB923C", FF4500: "F97316", FF0000: "EA580C", "8B0000": "9A3412", A8E6A1: "99F6E4",
+  "7DD3FC": "38BDF8", "60A5FA": "0284C7", F59E0B: "FBBF24", EF4444: "F97316", C084FC: "818CF8",
+};
+
+// The designed themes: one cold-to-hot spine per theme, each metric family a segment of it
+// (MetricColorPalette in the app), so temperature still reads cold to hot and pressure
+// low / normal / high in every theme.
+const SPINES = {
+  meridian: [["8E2DE2", "5B4BE8", "2F6FED", "1E9BE0", "17C4C4", "22CE8B", "5FD93F", "A8E01F", "EFD91C", "FBA81E", "F2661F", "C81E28"], "D6249B"],
+  aurora: [["0F5F63", "12807E", "18A38F", "2FC79A", "5FE3A0", "96EE96", "C8F27E", "EDE96A", "FFD152", "FFA84A", "F97142", "E0413F"], "C9265E"],
+  ember: [["2E1F6B", "3F2490", "5626AD", "7028BE", "8C2AC6", "A62DC2", "BE33B4", "D13C9E", "E04886", "EA5470", "EE5C5C", "C93A34"], "F2845C"],
+  tidal: [["1B2A6B", "20418F", "2359AD", "2374C4", "2192CE", "24AEC9", "33C6B4", "5FD9A4", "9BE29A", "D2E394", "EFC97C", "E39A62"], "D9713F"],
+  terra: [["5A4A72", "55597E", "4E6B7A", "55806E", "63885C", "7A8E52", "96904D", "AE8B4C", "BE7F4A", "C06943", "B25239", "8E3A2E"], "6E2A26"],
+};
+const FAMILY = {
+  temperature: "thermal", dewPoint: "thermal", waterTemperature: "thermal",
+  humidity: "moisture", precipitationChart: "moisture", precipitation: "moisture",
+  wind: "energy", windGust: "energy", uvIndex: "energy", solarRadiation: "energy",
+  visibility: "obscuration", pressure: "divergent", waterLevel: "divergent",
+};
+function families([spine, accent]) {
+  const rev = [...spine].reverse();
+  return { thermal: spine, divergent: rev, moisture: rev.slice(3), energy: [...spine.slice(5), accent], obscuration: rev.slice(0, 9) };
+}
+function rampAt(hexes, t) {
+  const sc = Math.min(Math.max(t, 0), 1) * (hexes.length - 1);
+  const i = Math.min(Math.floor(sc), hexes.length - 2), k = sc - i;
+  const a = rgb(hexes[i]), b = rgb(hexes[i + 1]);
+  return hex(a.map((x, j) => x + (b[j] - x) * k)).slice(1).toUpperCase();
+}
+
 export const PRESETS = [
   { id: "classic", name: "Classic", note: "Default" },
   { id: "vivid", name: "Vivid", note: "Brighter, cleaner hues" },
   { id: "monochrome", name: "Monochrome", note: "Greys from dark to light" },
+  { id: "ocean", name: "Ocean", note: "Cool blues and teals" },
+  { id: "meridian", name: "Meridian", note: "Classic, with even spacing" },
+  { id: "aurora", name: "Aurora", note: "Ice teal to coral" },
+  { id: "ember", name: "Ember", note: "Indigo through magenta" },
+  { id: "tidal", name: "Tidal", note: "Deep water to amber" },
+  { id: "terra", name: "Terra", note: "Muted, like a vintage print" },
 ];
 
 function build(preset) {
   const out = {};
+  const fam = SPINES[preset] && families(SPINES[preset]);
   for (const [id, stops] of Object.entries(CLASSIC)) {
-    if (preset === "vivid") out[id] = stops.map(([v, h]) => [v, VIVID_MAP[h] ?? h]);
+    const n = Math.max(stops.length - 1, 1);
+    if (fam) out[id] = stops.map(([v], i) => [v, rampAt(fam[FAMILY[id]], i / n)]);
+    else if (preset === "vivid") out[id] = stops.map(([v, h]) => [v, VIVID_MAP[h] ?? h]);
+    else if (preset === "ocean") out[id] = stops.map(([v, h]) => [v, OCEAN_MAP[h] ?? h]);
     else if (preset === "monochrome") {
-      const n = Math.max(stops.length - 1, 1);
       out[id] = stops.map(([v], i) => {
         const g = Math.round(30 + (i / n) * 200).toString(16).padStart(2, "0");
         return [v, g + g + g];
@@ -50,6 +92,7 @@ function build(preset) {
 
 const cache = {};
 export function scales(preset = settings.preset) {
+  if (!PRESETS.some((p) => p.id === preset)) preset = "classic";
   return (cache[preset] ??= build(preset));
 }
 
