@@ -1,10 +1,10 @@
 // Settings: stations, units, time, colour theme, the Weather Underground key, and about.
 
-import { settings, save, SITE } from "../store.js?v=202612211100";
-import { PRESETS, scaleGradient } from "../colors.js?v=202612211100";
-import { TYPE_LABEL, clearCache } from "../sources.js?v=202612211100";
-import { esc, openStations, openAddStation } from "../ui.js?v=202612211100";
-import { SMALL } from "../icons.js?v=202612211100";
+import { settings, save, SITE } from "../store.js?v=202612211300";
+import { PRESETS, scaleGradient } from "../colors.js?v=202612211300";
+import { TYPE_LABEL, clearCache } from "../sources.js?v=202612211300";
+import { esc, openStations, openAddStation } from "../ui.js?v=202612211300";
+import { SMALL } from "../icons.js?v=202612211300";
 
 const APP_STORE = "https://apps.apple.com/us/app/backyard-weather-pws/id6759879178";
 
@@ -57,7 +57,6 @@ export function render(root) {
       <div class="card list">
         <a class="list-row" href="${APP_STORE}"><span class="row-text"><b>Backyard Weather for iPhone</b><small>Widgets, Apple Watch, alerts and your station's full history</small></span>${SMALL.chevron}</a>
         <a class="list-row" href="${SITE}support.html"><span class="row-text"><b>Help &amp; Support</b><small>Questions, and how to reach us</small></span>${SMALL.chevron}</a>
-        <a class="list-row" href="${SITE}weather/"><span class="row-text"><b>2026, city by city</b><small>A year of NOAA records for 12 cities</small></span>${SMALL.chevron}</a>
         <a class="list-row" href="${SITE}privacy.html"><span class="row-text"><b>Privacy</b></span>${SMALL.chevron}</a>
       </div>
       <p class="muted small pad">Data: National Weather Service, NOAA (ACIS and Tides &amp; Currents) and Weather Underground.

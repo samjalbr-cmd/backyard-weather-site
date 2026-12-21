@@ -2,19 +2,20 @@
 // records, the daily calendar coloured by a chosen metric, that metric's chart, and the
 // monthly summary for the longer ranges. Up to a year back, free.
 
-import { SOURCES } from "../sources.js?v=202612211100";
-import { colorFor } from "../colors.js?v=202612211100";
-import { calendar, rangeBars, lineChart } from "../charts.js?v=202612211100";
-import { fmt, temp, precip, speed, ymd, day, METRICS, label as unit } from "../units.js?v=202612211100";
-import { stationRow, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612211100";
-import { SMALL } from "../icons.js?v=202612211100";
-import { settings } from "../store.js?v=202612211100";
+import { SOURCES } from "../sources.js?v=202612211300";
+import { colorFor } from "../colors.js?v=202612211300";
+import { calendar, rangeBars, lineChart } from "../charts.js?v=202612211300";
+import { fmt, temp, precip, speed, ymd, day, METRICS, label as unit } from "../units.js?v=202612211300";
+import { stationRow, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612211300";
+import { SMALL } from "../icons.js?v=202612211300";
+import { settings } from "../store.js?v=202612211300";
 
 // The ranges on offer. A personal station stays at a month: Weather Underground takes one
 // request per day and limits a key to about 30 a minute, so a year would be 365 requests.
 const RANGES = [[30, "1 Month"], [91, "3 Months"], [182, "6 Months"], [365, "1 Year"]];
 const rangesFor = (st) => (st.type === "pws" ? RANGES.slice(0, 1) : RANGES);
-let DAYS = 30;
+// A shared link (#/history/year) opens on the year.
+let DAYS = /^#\/history\/year/.test(location.hash) ? 365 : 30;
 let token = 0; // the latest render; a slower, older request must not draw over it
 const T = (f) => (f == null ? "—" : `${Math.round(temp(f))}${unit.temp()}`);
 const avgOf = (r) => r.avgF ?? (r.highF != null && r.lowF != null ? (r.highF + r.lowF) / 2 : null);
@@ -48,7 +49,8 @@ function covered(rows) {
   return drop.length ? rows.map((r) => { const c = { ...r }; drop.forEach((k) => delete c[k]); return c; }) : rows;
 }
 
-const pills = (st) => `<div class="pills">${rangesFor(st).map(([d, name]) => `<button class="pill${d === DAYS ? " on" : ""}" data-days="${d}">${name}</button>`).join("")}</div>`;
+const SHARE_ICON = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>`;
+const pills = (st, ready) => `<div class="pill-row"><div class="pills">${rangesFor(st).map(([d, name]) => `<button class="pill${d === DAYS ? " on" : ""}" data-days="${d}">${name}</button>`).join("")}</div>${ready && DAYS === 365 ? `<button class="share-btn" data-action="share" aria-label="Share this year">${SHARE_ICON}<span>Share</span></button>` : ""}</div>`;
 function wirePills(root, st, isCurrent) {
   root.querySelectorAll("[data-days]").forEach((b) => b.addEventListener("click", () => {
     if (+b.dataset.days === DAYS) return;
@@ -90,7 +92,7 @@ export async function render(root, st, isCurrent) {
 
   root.innerHTML = `
     ${stationRow(st)}
-    ${pills(st)}
+    ${pills(st, true)}
     <div class="hist-top">${summary(rows)}${periodRecords(rows)}</div>
     <div class="card cal-card">
       <div class="card-head"><span class="card-label">${SMALL.calendar}Daily Calendar</span>
@@ -106,6 +108,7 @@ export async function render(root, st, isCurrent) {
     <p class="source muted small">${st.type === "metar" ? "Daily highs, lows and rain from NOAA's daily records; gusts from National Weather Service readings." : st.type === "noaa" ? "Daily figures worked out from NOAA Tides &amp; Currents readings." : "Daily summaries from Weather Underground."}</p>`;
   wireStationRow(root);
   wirePills(root, st, isCurrent);
+  root.querySelector('[data-action="share"]')?.addEventListener("click", (e) => shareYear(st, rows, e.currentTarget));
 
   const pick = (d) => openDay(st, typeof d === "string" ? byDate.get(d) : d);
   const draw = () => {
@@ -211,11 +214,10 @@ async function openDay(st, r) {
     </div>
     <div class="day-charts"></div>`, { wide: true });
   const box = s.el.querySelector(".day-charts");
-  const age = (Date.now() - Date.parse(r.date + "T12:00:00Z")) / 86400e3;
-  if (age > 6.5) { box.innerHTML = `<p class="muted small pad">Hour-by-hour readings reach back seven days; this day's figures above come from the daily record.</p>`; return; }
   box.innerHTML = loading("Loading hourly data…");
   try {
-    const pts = (await SOURCES[st.type].series(st, 7)).filter((p) => ymd(p.t, st.tz) === r.date);
+    const pts = await SOURCES[st.type].day(st, r.date);
+    if (!s.el.isConnected) return;
     const list = ["temperature", "feelsLike", "dewPoint", "humidity", "wind", "pressure", "precipitation", "uv", "solar", "visibility", "waterTemp", "waterLevel"]
       .filter((m) => pts.filter((p) => p[METRICS[m].key] != null).length > 1);
     box.innerHTML = list.map((m) => `<div class="card day-chart"><div class="card-head"><span class="card-label">${SMALL[METRICS[m].icon]}${METRICS[m].name}</span><span class="read"></span></div><div class="dc"></div></div>`).join("");
@@ -226,5 +228,104 @@ async function openDay(st, r) {
         onRead: (p) => { read.innerHTML = p ? `<b style="color:${colorFor(METRICS[m].scale, m === "pressure" ? p[METRICS[m].key] * 33.8639 : p[METRICS[m].key])}">${fmt(m, p[METRICS[m].key])}</b>` : ""; },
       });
     });
-  } catch { box.innerHTML = ""; }
+    if (!list.length) box.innerHTML = `<p class="muted small pad">No hour-by-hour readings were archived for this day.</p>`;
+  } catch {
+    box.innerHTML = `<p class="muted small pad">The hour-by-hour readings for this day couldn't be loaded. Try again in a moment.</p>`;
+  }
+}
+
+// ───────────────────────── Sharing the year ─────────────────────────
+
+const shareLink = (st) => `${location.origin}${location.pathname}?station=${st.type === "metar" ? st.id : `${st.type}:${st.id}`}#/history/year`;
+
+/**
+ * The year as a picture: every day's high as a coloured square, week by week, with the
+ * year's hottest, coldest and wettest under it. Drawn on a canvas so it can go straight
+ * into the share sheet (Messages, Instagram, a group chat) as an image.
+ */
+function yearImage(st, rows) {
+  const W = 1200, H = 640, pad = 64;
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  const font = (w, px) => `${w} ${px}px -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif`;
+  g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+
+  g.fillStyle = "#fff"; g.font = font(700, 44);
+  g.fillText(st.name.length > 40 ? st.name.slice(0, 39) + "…" : st.name, pad, pad + 40);
+  const first = rows[0]?.date, last = rows[rows.length - 1]?.date;
+  const md = (d) => day(Date.parse(d + "T12:00:00Z"), "UTC", { month: "short", year: "numeric" });
+  g.fillStyle = "rgba(235,235,245,.6)"; g.font = font(500, 24);
+  g.fillText(first ? `A year of daily highs · ${md(first)} – ${md(last)}` : "A year of daily highs", pad, pad + 82);
+
+  // Weeks run left to right, Sunday at the top, as a contribution grid.
+  const top = pad + 160, gap = 3;
+  const start = new Date(Date.parse(first + "T12:00:00Z"));
+  const weeks = Math.ceil((rows.length + start.getUTCDay()) / 7);
+  const cell = Math.floor((W - pad * 2 - gap * (weeks - 1)) / weeks);
+  const byDate = new Map(rows.map((r) => [r.date, r]));
+  for (let i = 0; i < weeks * 7; i++) {
+    const t = start.getTime() + (i - start.getUTCDay()) * 86400e3;
+    const date = new Date(t).toISOString().slice(0, 10);
+    if (date < first || date > last) continue;
+    const r = byDate.get(date);
+    g.fillStyle = r?.highF != null ? colorFor("temperature", r.highF) : "#1c1c1e";
+    const x = pad + Math.floor(i / 7) * (cell + gap), y = top + (i % 7) * (cell + gap);
+    g.beginPath(); g.roundRect(x, y, cell, cell, Math.max(2, cell * 0.22)); g.fill();
+    // The month's name over the week its 1st falls in.
+    // The opening month is named only when it has two weeks or more, so it can't run into the next.
+    if (date.endsWith("-01") || (date === first && +first.slice(8) <= 14)) {
+      g.fillStyle = "rgba(235,235,245,.6)"; g.font = font(500, 18);
+      g.fillText(day(t, "UTC", { month: "short" }), x, top - 14);
+    }
+  }
+
+  // The year's figures, in the app's coloured style.
+  const hot = rows.filter((r) => r.highF != null).reduce((a, b) => (b.highF > a.highF ? b : a), { highF: -Infinity });
+  const cold = rows.filter((r) => r.lowF != null).reduce((a, b) => (b.lowF < a.lowF ? b : a), { lowF: Infinity });
+  const rain = rows.reduce((a, r) => a + (r.precipIn ?? 0), 0);
+  const hasRain = rows.some((r) => r.precipIn != null);
+  const short = (d) => day(Date.parse(d + "T12:00:00Z"), "UTC", { month: "short", day: "numeric" });
+  const stats = [
+    hot.date && [T(hot.highF), `Hottest · ${short(hot.date)}`, colorFor("temperature", hot.highF)],
+    cold.date && [T(cold.lowF), `Coldest · ${short(cold.date)}`, colorFor("temperature", cold.lowF)],
+    hasRain && rain > 0 && [fmt("precipitation", rain), "Total rain", colorFor("precipitationChart", Math.min(rain / 12, 4))],
+  ].filter(Boolean);
+  const sy = top + 7 * (cell + gap) + 56, sw = (W - pad * 2) / Math.max(stats.length, 1);
+  stats.forEach(([v, l, col], i) => {
+    g.fillStyle = col; g.font = font(700, 52); g.fillText(v, pad + i * sw, sy + 40);
+    g.fillStyle = "rgba(235,235,245,.6)"; g.font = font(500, 22); g.fillText(l, pad + i * sw, sy + 76);
+  });
+
+  g.fillStyle = "rgba(235,235,245,.6)"; g.font = font(600, 22);
+  g.fillText("Backyard Weather", pad, H - 40);
+  g.textAlign = "right"; g.font = font(500, 20);
+  g.fillText(st.type === "noaa" ? "Data: NOAA Tides & Currents" : "Data: NOAA daily records", W - pad, H - 40);
+  return new Promise((res) => c.toBlob(res, "image/png"));
+}
+
+async function shareYear(st, rows, btn) {
+  const url = shareLink(st);
+  const text = `A year of weather at ${st.name}`;
+  const label = btn.innerHTML;
+  const say = (msg) => { btn.textContent = msg; setTimeout(() => (btn.innerHTML = label), 1800); };
+  let file = null;
+  try {
+    const blob = await yearImage(st, rows);
+    if (blob) file = new File([blob], `${st.id}-year.png`, { type: "image/png" });
+  } catch { /* the link alone still shares */ }
+  try {
+    if (file && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], title: text, text: `${text}: ${url}` });
+    if (navigator.share) return await navigator.share({ title: text, text, url });
+  } catch (e) {
+    if (e?.name === "AbortError") return; // closed the share sheet
+  }
+  // A desktop browser without a share sheet: save the picture and copy the link.
+  if (file) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  try { await navigator.clipboard.writeText(url); say(file ? "Image saved · link copied" : "Link copied"); }
+  catch { say(file ? "Image saved" : "Couldn't share"); }
 }

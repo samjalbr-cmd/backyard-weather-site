@@ -145,6 +145,19 @@ button.card.records { text-align: left; display: flex; flex-direction: column; g
 
 /* ───────── History ───────── */
 .pills { display: flex; gap: 8px; overflow-x: auto; }
+.pill-row { display: flex; align-items: center; gap: 12px; }
+.pill-row .pills { flex: 1 1 auto; min-width: 0; }
+.share-btn { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 7px 14px; border: 0; border-radius: 999px;
+  background: var(--card); color: var(--blue); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.share-btn:hover { background: #2c2c2e; }
+.pill { white-space: nowrap; }
+@media (max-width: 520px) {
+  .share-btn { padding: 0; width: 34px; height: 34px; justify-content: center; }
+  .share-btn span { display: none; }
+  .pill-row { gap: 8px; }
+  .pill-row .pills { gap: 6px; }
+  .pill-row .pill { padding: 7px 10px; }
+}
 .pill { font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 999px; background: var(--card); }
 .pill.on { background: var(--blue); color: #fff; }
 .hist-top { display: flex; flex-direction: column; gap: 12px; }

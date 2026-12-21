@@ -1,13 +1,13 @@
 // The shell: tab bar, routing by hash, redraw on settings change and every five minutes.
 
-import { settings, onChange, activeStation, addStation, SITE } from "./store.js?v=202612211100";
-import { resolve } from "./sources.js?v=202612211100";
-import { TAB, SMALL } from "./icons.js?v=202612211100";
-import { esc, openAddStation, loading } from "./ui.js?v=202612211100";
-import * as current from "./views/current.js?v=202612211100";
-import * as historyView from "./views/history.js?v=202612211100";
-import * as mapView from "./views/map.js?v=202612211100";
-import * as settingsView from "./views/settings.js?v=202612211100";
+import { settings, onChange, activeStation, addStation, SITE } from "./store.js?v=202612211300";
+import { resolve } from "./sources.js?v=202612211300";
+import { TAB, SMALL } from "./icons.js?v=202612211300";
+import { esc, openAddStation, loading } from "./ui.js?v=202612211300";
+import * as current from "./views/current.js?v=202612211300";
+import * as historyView from "./views/history.js?v=202612211300";
+import * as mapView from "./views/map.js?v=202612211300";
+import * as settingsView from "./views/settings.js?v=202612211300";
 
 const APP_STORE = "https://apps.apple.com/us/app/backyard-weather-pws/id6759879178";
 
@@ -32,7 +32,7 @@ top.innerHTML = `<div class="topbar-in">
 </div>`;
 document.getElementById("sitefoot").innerHTML = `<div class="foot-in">
   <span>© ${new Date().getFullYear()} Backyard Weather</span>
-  <span class="foot-links"><a href="${SITE}support.html">Help &amp; Support</a><a href="${SITE}weather/">2026 by city</a>
+  <span class="foot-links"><a href="${SITE}support.html">Help &amp; Support</a>
   <a href="${SITE}privacy.html">Privacy</a><a href="${APP_STORE}">App Store</a></span>
   <span class="muted">Data: National Weather Service, NOAA, Weather Underground</span>
 </div>`;

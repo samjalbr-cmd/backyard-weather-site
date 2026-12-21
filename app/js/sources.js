@@ -9,8 +9,8 @@
 // Tide gauges: NOAA CO-OPS. Personal stations: Weather Underground with the owner's own key.
 // All three answer browsers directly, so the page talks to them with no server in between.
 
-import { settings } from "./store.js?v=202612211100";
-import { ymd } from "./units.js?v=202612211100";
+import { settings } from "./store.js?v=202612211300";
+import { ymd } from "./units.js?v=202612211300";
 
 const C2F = (c) => (c == null ? null : (c * 9) / 5 + 32);
 const num = (v) => {
@@ -136,6 +136,16 @@ function nwsPoint(p) {
 }
 
 const metar = {
+  /** A past day from Iowa State's ASOS archive, through the site's backend (the NWS keeps a week). */
+  day(st, date) {
+    return dayFrom(this, st, date, async () => {
+      const d = await getJSON(`${HOURLY}?station=${encodeURIComponent(st.id)}&date=${date}`);
+      const pts = (d?.points ?? []).filter((p) => ymd(p.t, st.tz) === date).sort((a, b) => a.t - b.t);
+      for (const p of pts) p.feelsF ??= feelsLike(p.tempF, p.humidity, p.windMph);
+      runningTotal(pts, st.tz, "rainHourIn");
+      return pts;
+    });
+  },
   async meta(id) {
     const d = await getJSON(`${NWS}/stations/${id}`);
     const [lon, lat] = d.geometry.coordinates;
@@ -261,15 +271,35 @@ function tidyAirportName(n = "") {
 // ───────────────────────── Tide gauges (NOAA CO-OPS) ─────────────────────────
 
 const COOPS = "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter";
+const HOURLY = "https://xpgs1i3dg2.execute-api.us-east-1.amazonaws.com/prod/public/hourly";
+
+/** "YYYY-MM-DD" shifted by whole days. */
+const shift = (date, n) => new Date(Date.parse(date + "T00:00:00Z") + n * 86400e3).toISOString().slice(0, 10);
+const daysAgo = (date) => (Date.now() - Date.parse(date + "T12:00:00Z")) / 86400e3;
+
+/**
+ * One local day's readings. The last week comes from the recent series already loaded;
+ * older days are fetched on their own and kept on this device, since a past day is final.
+ */
+async function dayFrom(src, st, date, older) {
+  if (daysAgo(date) < 6) return (await src.series(st, 7)).filter((p) => ymd(p.t, st.tz) === date);
+  const k = `day:${st.type}:${st.id}:${date}`;
+  const hit = diskGet(k);
+  if (hit) return hit;
+  const pts = (await older()).filter((p) => ymd(p.t, st.tz) === date).sort((a, b) => a.t - b.t);
+  if (pts.length && daysAgo(date) > 2) diskSet(k, pts);
+  return pts;
+}
 
 function coops(id, product, extra) {
   const datum = product === "water_level" || product === "hourly_height" ? "&datum=MLLW" : "";
   return `${COOPS}?station=${id}&product=${product}&units=english&time_zone=gmt&format=json&application=backyard_weather${datum}&${extra}`;
 }
 
-async function coopsSeries(id, hours) {
+async function coopsSeries(id, hours, window) {
   const hourly = hours > 72 ? "&interval=h" : "";
-  const get = (p, h = hourly, range = hours) => getJSON(coops(id, p, `range=${range}${h}`)).then((d) => d?.data ?? []).catch(() => []);
+  // `window` ("begin_date=…&end_date=…") asks for set dates instead of the latest hours.
+  const get = (p, h = hourly, range = hours) => getJSON(coops(id, p, window ?? `range=${range}${h}`)).then((d) => d?.data ?? []).catch(() => []);
   // Six-minute water levels come at most 31 days at a time; further back, NOAA's hourly
   // heights cover the rest, and the recent six-minute readings are laid over them.
   const long = hours > 744;
@@ -300,6 +330,10 @@ const noaa = {
     return { name: s.name + (s.state ? `, ${s.state}` : ""), lat: s.lat, lon: s.lng, tz: await tzFor(s.lat, s.lng) };
   },
   series(st, days) { return cached(`noaa:${st.id}:${days}`, 4 * 60e3, () => coopsSeries(st.id, days * 24)); },
+  day(st, date) {
+    const ymd8 = (d) => d.replaceAll("-", "");
+    return dayFrom(this, st, date, () => coopsSeries(st.id, 48, `begin_date=${ymd8(shift(date, -1))}&end_date=${ymd8(shift(date, 1))}`));
+  },
   async current(st) {
     const pts = await this.series(st, 1);
     // Each sensor reports on its own schedule; the latest value of each makes "now".
@@ -382,6 +416,12 @@ const pws = {
     return cached(`pws:${st.id}:${days}`, 4 * 60e3, async () => {
       const d = await wuGet(days <= 1 ? "observations/all/1day" : "observations/hourly/7day", st.id);
       return (d?.observations ?? []).map(wuHistPoint).filter((p) => Number.isFinite(p.t)).sort((a, b) => a.t - b.t);
+    });
+  },
+  day(st, date) {
+    return dayFrom(this, st, date, async () => {
+      const d = await wuGet("history/all", st.id, `&date=${date.replaceAll("-", "")}`);
+      return (d?.observations ?? []).map(wuHistPoint).filter((p) => Number.isFinite(p.t));
     });
   },
   daily(st, days) {
