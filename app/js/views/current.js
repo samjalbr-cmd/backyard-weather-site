@@ -2,13 +2,13 @@
 // hours, the readings grid, today's records, then a chart card per metric under HISTORY with
 // the 24H / 7D switch.
 
-import { SOURCES, presentMetrics } from "../sources.js?v=202612240130";
-import { METRICS, fmt, compass, ymd, deg, time, day, scaleValue } from "../units.js?v=202612240130";
-import { colorFor } from "../colors.js?v=202612240130";
-import { lineChart } from "../charts.js?v=202612240130";
-import { SMALL, windArrow } from "../icons.js?v=202612240130";
-import { esc, stationRow, updatedCaption, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612240130";
-import { settings, save } from "../store.js?v=202612240130";
+import { SOURCES, presentMetrics } from "../sources.js?v=202612240200";
+import { METRICS, fmt, compass, ymd, deg, time, day, scaleValue } from "../units.js?v=202612240200";
+import { colorFor } from "../colors.js?v=202612240200";
+import { lineChart } from "../charts.js?v=202612240200";
+import { SMALL, windArrow } from "../icons.js?v=202612240200";
+import { esc, stationRow, updatedCaption, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612240200";
+import { settings, save } from "../store.js?v=202612240200";
 
 const c = (metricId, v) => colorFor(METRICS[metricId].scale, scaleValue(metricId, v));
 const TEMP_LIKE = ["temperature", "feelsLike", "dewPoint", "waterTemp"];

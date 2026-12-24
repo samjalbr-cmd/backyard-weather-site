@@ -489,3 +489,13 @@ body[data-tab="map"] .sitefoot { display: none; }
   .review-side .rcell b { font-size: 26px; }
 }
 .review-side .rcell:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* ───────── Tip jar (Ko-fi) ───────── */
+.tip-link { display: inline-flex; align-items: center; gap: 5px; }
+.tip-link svg { width: 15px; height: 15px; }
+.tip-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #ff5e5b; color: #fff; }
+.tip-row .row-text small { white-space: normal; }
+.tip-card { display: flex; align-items: center; gap: 14px; margin-top: 14px; padding: 14px 16px; color: inherit; text-decoration: none; }
+.tip-card:hover { filter: brightness(1.12); }
+.tip-card span:last-child { display: flex; flex-direction: column; gap: 3px; }
+.tip-card small { color: var(--muted); font-size: 12px; }

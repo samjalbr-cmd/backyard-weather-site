@@ -71,6 +71,7 @@ export const SMALL = {
   trophyFill: `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M7 3h10v1.5h3.2a.8.8 0 0 1 .8.9c-.3 2.9-2 4.6-4.4 5A5 5 0 0 1 13 13.8V17h3a1 1 0 0 1 1 1v2.2H7V18a1 1 0 0 1 1-1h3v-3.2a5 5 0 0 1-3.6-3.4C5 10 3.3 8.3 3 5.4a.8.8 0 0 1 .8-.9H7V3zm10 3v2.8c1.2-.4 2-1.3 2.3-2.8H17zM7 6H4.7C5 7.5 5.8 8.4 7 8.8V6z"/></svg>`,
   updown: s(`<path d="M8 9.5 12 5.5l4 4M8 14.5l4 4 4-4"/>`, 'width="13" height="13"'),
   calendar: s(`<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>`, 'width="13" height="13"'),
+  coffee: s(`<path d="M4 8.5h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5v-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5c0 1-1 1.3-1 2.3M11.5 3.5c0 1-1 1.3-1 2.3"/>`, 'width="18" height="18"'),
   plus: s(`<path d="M12 5v14M5 12h14"/>`, 'width="18" height="18"'),
   close: s(`<path d="M6 6l12 12M18 6 6 18"/>`, 'width="18" height="18"'),
   check: s(`<path d="M5 12.5l4.5 4.5L19 7.5"/>`, 'width="18" height="18"'),

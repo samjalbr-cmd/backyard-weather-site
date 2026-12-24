@@ -5,6 +5,8 @@ const KEY = "bw.web.settings.v1";
 
 /** The site's root, worked out from this file, so the app runs at / and at /app/ alike. */
 export const SITE = new URL("../../", import.meta.url).href;
+// The Ko-fi tip page. Empty keeps every tip link off the site.
+export const TIP_JAR = "https://ko-fi.com/samuel67467";
 
 const DEFAULTS = {
   stations: [],          // [{ key, type: "metar"|"noaa"|"pws", id, name, lat, lon, tz }]
