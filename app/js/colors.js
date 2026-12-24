@@ -2,7 +2,7 @@
 // Values are in the app's canonical units: °F, mph, hPa, inches, %, statute miles, W/m².
 // All nine of the app's themes: the website is free in full.
 
-import { settings } from "./store.js?v=202612221000";
+import { settings } from "./store.js?v=202612232130";
 
 const CLASSIC = {
   temperature: [[0, "A020F0"], [20, "ADD8E6"], [30, "E0FFFF"], [40, "00FFFF"], [50, "B0E57C"], [60, "008000"],

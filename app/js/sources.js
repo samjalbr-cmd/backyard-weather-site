@@ -9,8 +9,8 @@
 // Tide gauges: NOAA CO-OPS. Personal stations: Weather Underground with the owner's own key.
 // All three answer browsers directly, so the page talks to them with no server in between.
 
-import { settings } from "./store.js?v=202612221000";
-import { ymd } from "./units.js?v=202612221000";
+import { settings } from "./store.js?v=202612232130";
+import { ymd } from "./units.js?v=202612232130";
 
 const C2F = (c) => (c == null ? null : (c * 9) / 5 + 32);
 const num = (v) => {
@@ -130,7 +130,8 @@ function nwsPoint(p) {
     gustMph: nwsVal(p.windGust),
     pressureInHg: nwsVal(p.barometricPressure) ?? nwsVal(p.seaLevelPressure),
     visibilityMi: visM == null ? null : visM / 1609.344,
-    _rain: rainM == null ? 0 : rainM * 39.3701,
+    // The NWS has given this in metres and, since late 2026, in millimetres: go by the unit it names.
+    _rain: rainM == null ? 0 : rainM / (/:mm$/.test(p.precipitationLastHour.unitCode ?? "") ? 25.4 : 0.0254),
     condition: p.textDescription || "",
   };
 }

@@ -166,11 +166,26 @@ button.card.records { text-align: left; display: flex; flex-direction: column; g
 .summary > div + div { border-left: 1px solid var(--sep); }
 .summary b { font: 600 17px/1.2 var(--rounded); }
 .summary span { color: var(--muted); font-size: 11px; }
+/* History's period summary: a headline figure, where it sits in the period's spread, and two supporting figures. */
+.hsum { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.hsum .sum-big { display: flex; align-items: baseline; gap: 8px; }
+.hsum .sum-big b { font: 700 34px/1.05 var(--rounded); }
+.hsum .sum-big span { color: var(--muted); font-size: 13px; }
+.sum-track { position: relative; height: 8px; border-radius: 4px; background: var(--inner); margin-top: 2px; }
+.sum-track[style]::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--card); opacity: .62; }
+.sum-track i { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.sum-track em { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--card); }
+.hsum .sum-ends { display: flex; justify-content: space-between; color: var(--faint); font-size: 11px; margin-top: -4px; }
+.hsum .sum-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; }
+.sum-foot > div { background: var(--inner); border-radius: var(--r-inner); padding: 9px 12px; display: flex; flex-direction: column; gap: 3px; }
+.sum-foot b { font: 700 15px/1.2 var(--rounded); color: var(--text, #fff); }
+.sum-foot span { color: var(--muted); font-size: 11px; }
 .rgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .rcell { background: var(--inner); border-radius: var(--r-inner); padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
 .rcell b { font: 700 17px/1.2 var(--rounded); }
 .rcell span { color: var(--muted); font-size: 11px; }
 .rcell small { color: var(--faint); font-size: 11px; }
+.rgrid > .rcell:only-child { grid-column: 1 / -1; }
 
 /* A menu picker that looks like the app's: blue text and an up-down chevron. */
 .menu { position: relative; display: inline-flex; align-items: center; gap: 4px; color: var(--blue); font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -407,7 +422,14 @@ body[data-tab="map"] .sitefoot { display: none; }
 
   /* History: the summary beside the period's records, then the calendar and the chart. */
   .hist-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 14px; align-items: stretch; }
-  .hist-top .summary { height: 100%; }
+  .hsum { height: 100%; box-sizing: border-box; }
+  .hsum .sum-big b { font-size: 40px; }
+  .hist-top .period { display: flex; flex-direction: column; }
+  .hist-top .period .rgrid { flex: 1; }
+  .hist-top .period .rcell { justify-content: center; padding: 14px 18px; gap: 5px; }
+  .hist-top .period .rcell b { font-size: 30px; }
+  .hist-top .period .rcell span { font-size: 13px; }
+  .hist-top .period .rcell small { font-size: 12px; }
   .rgrid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
   .cal { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 28px; }
   .cal.many { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }

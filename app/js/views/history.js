@@ -2,13 +2,13 @@
 // records, the daily calendar coloured by a chosen metric, that metric's chart, and the
 // monthly summary for the longer ranges. Up to a year back, free.
 
-import { SOURCES } from "../sources.js?v=202612221000";
-import { colorFor } from "../colors.js?v=202612221000";
-import { calendar, rangeBars, lineChart } from "../charts.js?v=202612221000";
-import { fmt, temp, precip, speed, ymd, day, METRICS, label as unit } from "../units.js?v=202612221000";
-import { stationRow, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612221000";
-import { SMALL } from "../icons.js?v=202612221000";
-import { settings, SITE } from "../store.js?v=202612221000";
+import { SOURCES } from "../sources.js?v=202612232130";
+import { colorFor } from "../colors.js?v=202612232130";
+import { calendar, rangeBars, lineChart } from "../charts.js?v=202612232130";
+import { fmt, temp, precip, speed, ymd, day, METRICS, label as unit } from "../units.js?v=202612232130";
+import { stationRow, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612232130";
+import { SMALL } from "../icons.js?v=202612232130";
+import { settings, SITE } from "../store.js?v=202612232130";
 
 // The ranges on offer. A personal station stays at a month: Weather Underground takes one
 // request per day and limits a key to about 30 a minute, so a year would be 365 requests.
@@ -194,15 +194,37 @@ function monthlyTable(months, rows, cm) {
 
 /** The period summary for the chosen metric: its average, or for rain the total and rainy days. */
 function summary(rows, cm) {
-  const v = rows.map(cm.value).filter((x) => x != null);
+  const v = rows.map(cm.value).filter((x) => x != null).sort((a, b) => a - b);
   if (!v.length) return "";
-  const cell = (value, label, color) => `<div><b style="color:${color}">${value}</b><span>${label}</span></div>`;
+  const icon = { temperature: SMALL.thermo, precipitationChart: SMALL.rain, windGust: SMALL.wind, humidity: SMALL.drop, waterLevel: SMALL.wave, waterTemperature: SMALL.wave }[cm.scale] || SMALL.calendar;
+  const head = (label) => `<div class="card-head"><span class="card-label">${icon}${label}</span></div>`;
+  const lo = v[0], hi = v[v.length - 1];
+  // The track runs through the metric's own colours from the period's lowest day to its highest.
+  const grad = `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map((f) => `${colorFor(cm.scale, lo + (hi - lo) * f)} ${f * 100}%`).join(", ")})`;
+  const at = (x) => (hi > lo ? ((x - lo) / (hi - lo)) * 100 : 50);
   if (isRain(cm)) {
     const total = v.reduce((a, b) => a + b, 0);
-    return `<div class="card summary">${cell(show(cm, total), cm.words[0], colorFor(cm.scale, total))}${cell(v.filter((x) => x >= 0.01).length, "Rainy Days", "#fff")}</div>`;
+    const wet = v.filter((x) => x >= 0.01);
+    const share = Math.round((wet.length / v.length) * 100);
+    const perWet = wet.length ? wet.reduce((a, b) => a + b, 0) / wet.length : 0;
+    return `<div class="card hsum">${head("Total")}
+      <div class="sum-big"><b style="color:${colorFor(cm.scale, perWet)}">${show(cm, total)}</b><span>${cm.words[0]}</span></div>
+      <div class="sum-track"><i style="left:0;width:${share}%;background:var(--blue)"></i></div>
+      <div class="sum-ends"><span>${wet.length} rainy ${wet.length === 1 ? "day" : "days"}</span><span>${share}% of days</span></div>
+      <div class="sum-foot"><div><b>${wet.length ? show(cm, perWet) : "—"}</b><span>On a rainy day</span></div><div><b>${v.length - wet.length}</b><span>Dry days</span></div></div>
+    </div>`;
   }
   const avg = mean(v);
-  return `<div class="card summary">${cell(show(cm, avg), cm.words[0], colorFor(cm.scale, avg))}</div>`;
+  const q = (f) => v[Math.min(v.length - 1, Math.round(f * (v.length - 1)))];
+  const p10 = q(0.1), p90 = q(0.9), med = q(0.5);
+  const a = at(p10), w = Math.max(at(p90) - a, 1.5);
+  const pos = w >= 100 ? 0 : (a / (100 - w)) * 100;
+  return `<div class="card hsum">${head("Average")}
+    <div class="sum-big"><b style="color:${colorFor(cm.scale, avg)}">${show(cm, avg)}</b><span>${cm.words[0]}</span></div>
+    <div class="sum-track" style="background:${grad}"><i style="left:${a}%;width:${w}%;background:${grad};background-size:${(100 / w) * 100}% 100%;background-position:${pos}% 0"></i><em style="left:${at(avg)}%"></em></div>
+    <div class="sum-ends"><span>${show(cm, lo)}</span><span>${show(cm, hi)}</span></div>
+    <div class="sum-foot"><div><b>${show(cm, med)}</b><span>Median day</span></div><div><b>${show(cm, p10)} – ${show(cm, p90)}</b><span>Most days</span></div></div>
+  </div>`;
 }
 
 /** Period Records for the chosen metric: its highest and lowest days (for rain, the wettest), each with its date. */
