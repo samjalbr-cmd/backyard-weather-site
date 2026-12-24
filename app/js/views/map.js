@@ -1,13 +1,13 @@
 // Map tab: your stations, nearby airports and NOAA's gauges, labelled with the chosen metric.
 // Tapping one opens a card with its last 24 hours.
 
-import { settings, setActive, addStation, stationKey } from "../store.js?v=202612240030";
-import { SOURCES, gaugeList, coopsLatest, resolve, TYPE_LABEL } from "../sources.js?v=202612240030";
-import { colorFor } from "../colors.js?v=202612240030";
-import { deg, fmt, speed, scaleValue, METRICS } from "../units.js?v=202612240030";
-import { esc, loading } from "../ui.js?v=202612240030";
-import { lineChart } from "../charts.js?v=202612240030";
-import { windArrow } from "../icons.js?v=202612240030";
+import { settings, setActive, addStation, stationKey } from "../store.js?v=202612240130";
+import { SOURCES, gaugeList, coopsLatest, resolve, TYPE_LABEL, iemCurrents, iemSeries, networkName, STATE_BOUNDS } from "../sources.js?v=202612240130";
+import { colorFor } from "../colors.js?v=202612240130";
+import { deg, fmt, speed, scaleValue, METRICS } from "../units.js?v=202612240130";
+import { esc, loading } from "../ui.js?v=202612240130";
+import { lineChart } from "../charts.js?v=202612240130";
+import { windArrow } from "../icons.js?v=202612240130";
 
 const NEARBY = "https://xpgs1i3dg2.execute-api.us-east-1.amazonaws.com/prod/public/nearby";
 
@@ -127,6 +127,18 @@ async function airportsIn(b) {
   return (await res.json()).stations ?? [];
 }
 
+/** Mesonet stations from the states the view touches (at most four, so a wide view stays light). */
+async function mesonetIn(b) {
+  const [S, W, N, E] = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()];
+  const c = b.getCenter();
+  const states = Object.entries(STATE_BOUNDS)
+    .filter(([, [s, w, n, e]]) => s < N && n > S && w < E && e > W)
+    .sort(([, p], [, q]) => Math.hypot((p[0] + p[2]) / 2 - c.lat, (p[1] + p[3]) / 2 - c.lng) - Math.hypot((q[0] + q[2]) / 2 - c.lat, (q[1] + q[3]) / 2 - c.lng))
+    .slice(0, 4).map(([k]) => k);
+  const lists = await Promise.all(states.map((st) => iemCurrents(st).catch(() => [])));
+  return lists.flat();
+}
+
 let pending = 0;
 async function refreshAround(root) {
   const ticket = ++pending;
@@ -138,17 +150,22 @@ async function refreshAround(root) {
     hint.textContent = "Zoom in to see airports and NOAA gauges";
     return;
   }
-  let problem = "";
-  const [airports, gauges] = await Promise.all([
-    m.air ? airportsIn(b).catch(() => { problem = "Couldn't load nearby airports"; return []; }) : [],
+  let problem = "", airFailed = false;
+  const [airports, gauges, meso] = await Promise.all([
+    m.air ? airportsIn(b).catch(() => { airFailed = true; return []; }) : [],
     m.gauges ? gaugeList(m.gauges).catch(() => { problem ||= "Couldn't load NOAA gauges"; return []; }) : [],
+    m.air && z >= 6 ? mesonetIn(b) : [],
   ]);
   if (ticket !== pending || !map) return;
+  // Airports come from the proxy with their ICAO names; the mesonet's copies stand in only if it failed.
+  const extra = meso.filter((s) => b.contains([s.lat, s.lon]) && s[m.air] != null && (airFailed || !/_ASOS$/.test(s.network)));
+  if (airFailed && !extra.length) problem = "Couldn't load nearby airports";
 
   const cands = [
     ...airports.filter((s) => s[m.air] != null && !savedKeys.has(stationKey("metar", s.id)))
       .map((s) => ({ type: "metar", id: s.id, name: s.name || s.id, lat: s.lat, lon: s.lon, v: s[m.air], dir: s.windDir })),
     ...gauges.filter((g) => b.contains([g.lat, g.lon]) && !savedKeys.has(stationKey("noaa", g.id))),
+    ...extra.map((s) => ({ ...s, v: s[m.air], dir: s.windDir })),
   ];
   const shown = declutter(cands, settings.stations.filter((s) => Number.isFinite(s.lat)));
 
@@ -156,7 +173,7 @@ async function refreshAround(root) {
   for (const s of shown) {
     const isGauge = s.type === "noaa";
     const mk = L.marker([s.lat, s.lon], {
-      icon: isGauge ? pin("", "#0A84FF", "gauge loading") : pin(label(metric, s.v, s.dir), colour(metric, s.v), "nearby"),
+      icon: isGauge ? pin("", "#0A84FF", "gauge loading") : pin(label(metric, s.v, s.dir), colour(metric, s.v), s.type === "iem" ? "nearby meso" : "nearby"),
       title: s.name,
     }).on("click", (e) => { L.DomEvent.stopPropagation(e); showCard(root, s); }).addTo(isGauge ? gaugeLayer : nearbyLayer);
     if (isGauge) {
@@ -179,11 +196,13 @@ function declutter(cands, saved) {
   for (const s of saved) boxes.push(map.latLngToContainerPoint([s.lat, s.lon]));
   const hash = (id) => [...String(id)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
   const out = [];
-  for (const s of cands.sort((a, b) => hash(a.id) - hash(b.id))) {
+  // Airports and NOAA gauges first; the mesonet fills the gaps between them.
+  const rank = (s) => (s.type === "iem" ? 1 : 0);
+  for (const s of cands.sort((a, b) => rank(a) - rank(b) || hash(a.id) - hash(b.id))) {
     const p = map.latLngToContainerPoint([s.lat, s.lon]);
     if (!fits(p)) continue;
     boxes.push(p); out.push(s);
-    if (out.length >= 160) break;
+    if (out.length >= 220) break;
   }
   return out;
 }
@@ -194,10 +213,11 @@ async function showCard(root, s) {
   card.hidden = false;
   const key = stationKey(s.type, s.id);
   const saved = settings.stations.find((x) => x.key === key);
-  card.innerHTML = `<div class="mc-h"><span class="badge ${s.type}">${TYPE_LABEL[s.type]}</span><b>${esc(s.name)}</b><small>${esc(s.id)}</small></div>
+  const isMeso = s.type === "iem";
+  card.innerHTML = `<div class="mc-h"><span class="badge ${s.type}">${isMeso ? "MESONET" : TYPE_LABEL[s.type]}</span><b>${esc(s.name)}</b><small>${esc(isMeso ? networkName(s.network) : s.id)}</small></div>
     <div class="mc-v">${loading()}</div>
     <div class="mc-chart-h"></div><div class="mc-chart"></div>
-    <div class="mc-a">${saved ? `<button class="btn" data-go>Show</button>` : `<button class="btn" data-add>Add Station</button>`}</div>`;
+    <div class="mc-a">${isMeso ? `<span class="muted small">Iowa State mesonet · map only</span>` : saved ? `<button class="btn" data-go>Show</button>` : `<button class="btn" data-add>Add Station</button>`}</div>`;
   card.querySelector("[data-go]")?.addEventListener("click", () => { setActive(key); location.hash = "#/current"; });
   card.querySelector("[data-add]")?.addEventListener("click", async (e) => {
     e.target.disabled = true; e.target.textContent = "Adding…";
@@ -207,7 +227,7 @@ async function showCard(root, s) {
   const v = card.querySelector(".mc-v");
   const st = saved ?? s;
   let pts;
-  try { pts = await SOURCES[s.type].series(st, 1); }
+  try { pts = isMeso ? await iemSeries(st) : await SOURCES[s.type].series(st, 1); }
   catch { if (open === s) v.innerHTML = `<span class="muted">Couldn't load readings</span>`; return; }
   if (open !== s) return;
   const cutoff = Date.now() - 24 * 3600e3;

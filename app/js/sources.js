@@ -9,8 +9,8 @@
 // Tide gauges: NOAA CO-OPS. Personal stations: Weather Underground with the owner's own key.
 // All three answer browsers directly, so the page talks to them with no server in between.
 
-import { settings } from "./store.js?v=202612240030";
-import { ymd } from "./units.js?v=202612240030";
+import { settings } from "./store.js?v=202612240130";
+import { ymd } from "./units.js?v=202612240130";
 
 const C2F = (c) => (c == null ? null : (c * 9) / 5 + 32);
 const num = (v) => {
@@ -541,3 +541,70 @@ export async function resolve(type, id) {
   const meta = await SOURCES[type].meta(id);
   return { type, id: String(id).toUpperCase(), ...meta };
 }
+
+// ───────── Iowa State's mesonet: road-weather, river, co-op and state-network stations ─────────
+// Fills the map in between airports. Currents come a state at a time; the map asks only for
+// the states in view.
+const IEM = "https://mesonet.agron.iastate.edu/api/1";
+const KT = 1.15078;
+const titled = (s = "") => s.trim().toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/\s+@\s+/g, " @ ");
+const NETWORK = [[/_RWIS$/, "Road weather"], [/_DCP$/, "River & lake gauge"], [/_COOP$/, "Co-op observer"], [/_ASOS$/, "Airport"],
+  [/^USCRN$/, "Climate reference"], [/^SCAN$/, "Soil climate"], [/MESONET|_SM$|ISUSM/, "State mesonet"]];
+export const networkName = (n = "") => NETWORK.find(([re]) => re.test(n))?.[1] ?? "Mesonet";
+
+// River and lake gauges (DCP) name their history by SHEF code instead: TAIRZZ air temperature (°F),
+// USIRZZ wind (mph), UDIRZZ direction, UGIRZZ gust, XRIRZZ humidity, TDIRZZ dew point, PAIRZZ pressure.
+const shef = (o, re) => { for (const k in o) if (re.test(k) && num(o[k]) != null) return num(o[k]); return null; };
+
+function iemPoint(o) {
+  const n = (k) => num(o[k]);
+  const tempF = n("tmpf") ?? shef(o, /^TA[A-Z]/), sknt = n("sknt"), gust = n("gust");
+  const pres = n("pres") ?? shef(o, /^PA[A-Z]/);
+  const alt = n("alti") ?? (n("mslp") != null ? n("mslp") / 33.8639 : pres > 25 && pres < 32 ? pres : null);
+  return {
+    tempF, dewF: n("dwpf") ?? shef(o, /^TD[A-Z]/), humidity: n("relh") ?? shef(o, /^XR[A-Z]/), feelsF: n("feel") ?? tempF,
+    windMph: sknt != null ? sknt * KT : shef(o, /^US[A-Z]/), gustMph: gust != null ? gust * KT : shef(o, /^U[GP][A-Z]/),
+    windDir: n("drct") ?? shef(o, /^UD[A-Z]/), pressureInHg: alt, visibilityMi: n("vsby"),
+  };
+}
+
+/** One state's stations that have reported in the last two hours, with their latest readings. */
+export function iemCurrents(state) {
+  return cached(`iem:${state}`, 5 * 60e3, async () => {
+    const d = await getJSON(`${IEM}/currents.json?state=${state}`);
+    const cutoff = Date.now() - 2 * 3600e3;
+    return (d?.data ?? [])
+      .filter((o) => Number.isFinite(o.lat) && Number.isFinite(o.lon) && Date.parse(o.utc_valid) >= cutoff)
+      .map((o) => ({ type: "iem", id: o.station, network: o.network, name: titled(o.name) || o.station, lat: o.lat, lon: o.lon, ...iemPoint(o) }));
+  });
+}
+
+/** A mesonet station's last day of readings, for the map card's chart. */
+export function iemSeries(st) {
+  return cached(`iem-series:${st.network}:${st.id}`, 4 * 60e3, async () => {
+    const now = Date.now();
+    const dates = [...new Set([ymd(now - 86400e3, st.tz), ymd(now, st.tz), ymd(now + 86400e3, st.tz)])];
+    const days = await Promise.all(dates.map((date) => getJSON(`${IEM}/obhistory.json?station=${encodeURIComponent(st.id)}&network=${encodeURIComponent(st.network)}&date=${date}`).catch(() => null)));
+    return days.flatMap((d) => d?.data ?? [])
+      .map((o) => ({ t: Date.parse(o.utc_valid), ...iemPoint(o) }))
+      .filter((p) => Number.isFinite(p.t) && p.t >= now - 26 * 3600e3)
+      .sort((a, b) => a.t - b.t);
+  });
+}
+
+// Rough bounds of each state, [south, west, north, east], to pick the states in view.
+export const STATE_BOUNDS = {
+  AL: [30.1, -88.5, 35, -84.9], AK: [51.2, -180, 71.5, -129.9], AZ: [31.3, -114.9, 37, -109], AR: [33, -94.7, 36.5, -89.6],
+  CA: [32.5, -124.5, 42, -114.1], CO: [36.9, -109.1, 41, -102], CT: [40.9, -73.8, 42.1, -71.8], DE: [38.4, -75.8, 39.9, -75],
+  DC: [38.8, -77.2, 39, -76.9], FL: [24.4, -87.7, 31, -80], GA: [30.3, -85.7, 35, -80.8], HI: [18.9, -160.3, 22.3, -154.8],
+  ID: [42, -117.3, 49, -111], IL: [36.9, -91.6, 42.6, -87], IN: [37.7, -88.1, 41.8, -84.8], IA: [40.3, -96.7, 43.6, -90.1],
+  KS: [36.9, -102.1, 40, -94.6], KY: [36.4, -89.6, 39.2, -81.9], LA: [28.9, -94.1, 33, -88.8], ME: [43, -71.1, 47.5, -66.9],
+  MD: [37.9, -79.5, 39.8, -75], MA: [41.2, -73.5, 42.9, -69.9], MI: [41.7, -90.5, 48.3, -82.1], MN: [43.5, -97.3, 49.4, -89.5],
+  MS: [30.1, -91.7, 35, -88.1], MO: [35.9, -95.8, 40.6, -89.1], MT: [44.3, -116.1, 49, -104], NE: [40, -104.1, 43, -95.3],
+  NV: [35, -120, 42, -114], NH: [42.7, -72.6, 45.3, -70.6], NJ: [38.9, -75.6, 41.4, -73.9], NM: [31.3, -109.1, 37, -103],
+  NY: [40.5, -79.8, 45, -71.8], NC: [33.8, -84.3, 36.6, -75.4], ND: [45.9, -104.1, 49, -96.5], OH: [38.4, -84.8, 42.3, -80.5],
+  OK: [33.6, -103, 37, -94.4], OR: [41.9, -124.6, 46.3, -116.5], PA: [39.7, -80.5, 42.3, -74.7], RI: [41.1, -71.9, 42, -71.1],
+  SC: [32, -83.4, 35.2, -78.5], SD: [42.5, -104.1, 45.9, -96.4], TN: [35, -90.3, 36.7, -81.6], TX: [25.8, -106.7, 36.5, -93.5],
+  UT: [37, -114.1, 42, -109], VT: [42.7, -73.4, 45, -71.5], VA: [36.5, -83.7, 39.5, -75.2], WA: [45.5, -124.8, 49, -116.9],
+  WV: [37.2, -82.6, 40.6, -77.7], WI: [42.5, -92.9, 47.1, -86.8], WY: [41, -111.1, 45, -104.1], PR: [17.9, -67.3, 18.5, -65.2],
+};

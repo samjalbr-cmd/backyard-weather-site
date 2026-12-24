@@ -1,11 +1,11 @@
 // Year in Review tab: the station's year as the shareable card, its highlights beside it,
 // and share, save or copy underneath.
 
-import { SOURCES } from "../sources.js?v=202612240030";
-import { colorFor } from "../colors.js?v=202612240030";
-import { temp, precip, day, label as unit } from "../units.js?v=202612240030";
-import { stationRow, wireStationRow, errorCard, loading } from "../ui.js?v=202612240030";
-import { shareCard } from "./history.js?v=202612240030";
+import { SOURCES } from "../sources.js?v=202612240130";
+import { colorFor } from "../colors.js?v=202612240130";
+import { temp, precip, day, label as unit } from "../units.js?v=202612240130";
+import { stationRow, wireStationRow, errorCard, loading } from "../ui.js?v=202612240130";
+import { shareCard } from "./history.js?v=202612240130";
 
 /** The year under review: this one from November on, otherwise the one just finished. */
 export function reviewYear() {

@@ -3,8 +3,8 @@
 // by value along the metric's scale, horizontal grid lines, a white dot on the latest reading
 // and coloured dots on the high and the low.
 
-import { colorFor } from "./colors.js?v=202612240030";
-import { METRICS, scaleValue, fmt, hour, day, time, temp, deg, label as unitLabel } from "./units.js?v=202612240030";
+import { colorFor } from "./colors.js?v=202612240130";
+import { METRICS, scaleValue, fmt, hour, day, time, temp, deg, label as unitLabel } from "./units.js?v=202612240130";
 
 let gid = 0;
 const NS = 'xmlns="http://www.w3.org/2000/svg"';

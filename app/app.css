@@ -258,6 +258,7 @@ button.list-row:hover, .list-row .grow:hover { background: rgba(255, 255, 255, .
 .badge.metar { background: rgba(10, 132, 255, .2); color: #64d2ff; }
 .badge.noaa { background: rgba(48, 209, 88, .18); color: #30d158; }
 .badge.pws { background: rgba(255, 159, 10, .2); color: #ffb340; }
+.badge.iem { background: rgba(191, 90, 242, .2); color: #da8fff; }
 .swatch { width: 70px; height: 10px; border-radius: 5px; }
 .row-actions { display: flex; justify-content: space-between; padding: 8px 16px 6px; border-top: 1px solid var(--sep); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: var(--blue); color: #fff; font-weight: 600; border-radius: var(--r-control); padding: 10px 18px; }
@@ -359,6 +360,8 @@ input:focus { box-shadow: 0 0 0 2px var(--blue); }
 .pin.saved.loading { color: #fff; border-color: #636366; }
 .pin.nearby { font-size: 11px; padding: 3px 6px; background: rgba(0, 0, 0, .82); border-color: color-mix(in srgb, var(--c) 45%, transparent); }
 .pin .warrow { vertical-align: -1px; margin-right: 2px; }
+/* Mesonet stations: a touch lighter than airports, so the network of record reads first. */
+.pin.nearby.meso { font-size: 10px; padding: 2px 5px; background: rgba(0, 0, 0, .7); border-color: color-mix(in srgb, var(--c) 30%, transparent); }
 /* NOAA gauges: the same label, marked with a blue dot; a plain dot while loading or without the sensor. */
 .pin.nearby.gauge { padding-left: 14px; }
 .pin.nearby.gauge::before { content: ""; position: absolute; left: 5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #0A84FF; }
@@ -367,6 +370,7 @@ input:focus { box-shadow: 0 0 0 2px var(--blue); }
 @keyframes gpulse { 50% { opacity: .35; } }
 .mc-chart-h { font-size: 13px; margin-top: 4px; }
 .mc-chart { min-height: 140px; }
+.mc-chart:empty { min-height: 0; }
 .leaflet-container { font-family: inherit; }
 .leaflet-control-attribution { background: rgba(0, 0, 0, .5) !important; color: #8e8e93 !important; font-size: 9px; }
 .leaflet-control-attribution a { color: #aeaeb2 !important; }
