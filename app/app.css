@@ -513,8 +513,10 @@ body[data-tab="map"] .sitefoot { display: none; }
 .chart-share svg { width: 15px; height: 15px; }
 .card-head .read + .chart-share, .card-head .read ~ .chart-share { margin-left: 4px; }
 .card-head .read { margin-left: auto; }
-.mini-h .chart-share { width: 24px; height: 24px; margin: -4px 0; }
-.mini-h .chart-share svg { width: 13px; height: 13px; }
+/* On a chart card: beside the expand mark, its size and colour, not stretched like the title. */
+.mini-h .chart-share { flex: none; width: 22px; height: 22px; margin: -4px 2px -4px 0; color: var(--faint); border-radius: 6px; overflow: visible; }
+.mini-h .chart-share svg { width: 12px; height: 12px; }
+.mini-h .chart-share:hover, .mini-h .chart-share:focus-visible { color: var(--blue); }
 .x-tools { display: flex; align-items: center; gap: 8px; }
 .mc-chart-h { display: flex; align-items: center; gap: 8px; }
 .share-preview.wide { max-width: 680px; }
