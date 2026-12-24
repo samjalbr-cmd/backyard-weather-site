@@ -473,3 +473,15 @@ body[data-tab="map"] .sitefoot { display: none; }
   font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .sa.primary { background: var(--blue); }
 .sa:hover { filter: brightness(1.12); }
+
+/* ───────── Year in Review ───────── */
+.review-title { font-size: 26px; margin: 4px 0 14px; }
+.review { display: flex; flex-direction: column; gap: 16px; }
+.review-card { padding: 4px 0; }
+.review-card .share-preview { max-width: 520px; }
+@media (min-width: 900px) {
+  .review { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; gap: 24px; }
+  .review-side .rgrid { grid-template-columns: 1fr 1fr; }
+  .review-side .rcell b { font-size: 26px; }
+}
+.review-side .rcell:last-child:nth-child(odd) { grid-column: 1 / -1; }

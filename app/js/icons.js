@@ -52,6 +52,7 @@ export const TAB = {
   current: s(`<circle cx="9" cy="8" r="3.2"/><path d="M9 1.8v1.4M3.6 8H2.2M4.8 3.8l1 1M13.2 3.8l-1 1"/><path d="M7 20h10a4 4 0 0 0 .4-8A5.5 5.5 0 0 0 7 13.2 3.4 3.4 0 0 0 7 20z" fill="currentColor" stroke="none"/>`),
   history: s(`<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v4h4"/><path d="M12 7.5V12l3 2"/>`),
   map: s(`<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/>`),
+  review: s(`<path d="M12 3.2l2.5 5.5 6 .7-4.5 4.1 1.2 5.9L12 16.4l-5.2 3 1.2-5.9-4.5-4.1 6-.7z"/>`),
   settings: s(`<circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/>`),
 };
 

@@ -1,13 +1,13 @@
 // Map tab: your stations, nearby airports and NOAA's gauges, labelled with the chosen metric.
 // Tapping one opens a card with its last 24 hours.
 
-import { settings, setActive, addStation, stationKey } from "../store.js?v=202612232300";
-import { SOURCES, gaugeList, coopsLatest, resolve, TYPE_LABEL } from "../sources.js?v=202612232300";
-import { colorFor } from "../colors.js?v=202612232300";
-import { deg, fmt, speed, scaleValue, METRICS } from "../units.js?v=202612232300";
-import { esc, loading } from "../ui.js?v=202612232300";
-import { lineChart } from "../charts.js?v=202612232300";
-import { windArrow } from "../icons.js?v=202612232300";
+import { settings, setActive, addStation, stationKey } from "../store.js?v=202612240030";
+import { SOURCES, gaugeList, coopsLatest, resolve, TYPE_LABEL } from "../sources.js?v=202612240030";
+import { colorFor } from "../colors.js?v=202612240030";
+import { deg, fmt, speed, scaleValue, METRICS } from "../units.js?v=202612240030";
+import { esc, loading } from "../ui.js?v=202612240030";
+import { lineChart } from "../charts.js?v=202612240030";
+import { windArrow } from "../icons.js?v=202612240030";
 
 const NEARBY = "https://xpgs1i3dg2.execute-api.us-east-1.amazonaws.com/prod/public/nearby";
 
