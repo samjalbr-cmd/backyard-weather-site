@@ -1,14 +1,14 @@
 // Map tab: your stations, nearby airports and NOAA's gauges, labelled with the chosen metric.
 // Tapping one opens a card with its last 24 hours.
 
-import { settings, setActive, addStation, stationKey } from "../store.js?v=202612241130";
-import { SOURCES, gaugeList, coopsLatest, resolve, TYPE_LABEL, iemCurrents, iemSeries, networkName, STATE_BOUNDS } from "../sources.js?v=202612241130";
-import { colorFor } from "../colors.js?v=202612241130";
-import { deg, fmt, speed, scaleValue, METRICS } from "../units.js?v=202612241130";
-import { esc, loading } from "../ui.js?v=202612241130";
-import { lineChart } from "../charts.js?v=202612241130";
-import { windArrow } from "../icons.js?v=202612241130";
-import { shareChart, shareButton, onShare } from "../sharechart.js?v=202612241130";
+import { settings, setActive, addStation, stationKey } from "../store.js?v=202612241215";
+import { SOURCES, gaugeList, coopsLatest, resolve, TYPE_LABEL, iemCurrents, iemSeries, networkName, STATE_BOUNDS } from "../sources.js?v=202612241215";
+import { colorFor } from "../colors.js?v=202612241215";
+import { deg, fmt, speed, scaleValue, METRICS } from "../units.js?v=202612241215";
+import { esc, loading } from "../ui.js?v=202612241215";
+import { lineChart } from "../charts.js?v=202612241215";
+import { windArrow } from "../icons.js?v=202612241215";
+import { shareChart, shareButton, onShare } from "../sharechart.js?v=202612241215";
 
 const NEARBY = "https://xpgs1i3dg2.execute-api.us-east-1.amazonaws.com/prod/public/nearby";
 
@@ -122,8 +122,8 @@ async function airportsIn(b) {
   const w = Math.max(b.getWest(), c.lng - 11.9), e = Math.min(b.getEast(), c.lng + 11.9);
   const bbox = [s, w, n, e].map((v) => v.toFixed(2)).join(",");
   // aviationweather.gov, behind the proxy, is sometimes slow enough to time out; once more usually lands.
-  let res = await fetch(`${NEARBY}?bbox=${bbox}`).catch(() => null);
-  if (!res?.ok) res = await fetch(`${NEARBY}?bbox=${bbox}`);
+  let res = await fetch(`${NEARBY}?bbox=${bbox}`, { signal: AbortSignal.timeout(12000) }).catch(() => null);
+  if (!res?.ok) res = await fetch(`${NEARBY}?bbox=${bbox}`, { signal: AbortSignal.timeout(12000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return (await res.json()).stations ?? [];
 }
@@ -151,22 +151,20 @@ async function refreshAround(root) {
     hint.textContent = "Zoom in to see airports and NOAA gauges";
     return;
   }
-  let problem = "", airFailed = false;
-  // Airports and gauges draw as soon as they land; the mesonet, slower (a state's file at a
-  // time), fills in after.
-  const mesoP = m.air && z >= 6 ? mesonetIn(b) : Promise.resolve([]);
-  const [airports, gauges] = await Promise.all([
-    m.air ? airportsIn(b).catch(() => { airFailed = true; return []; }) : [],
-    m.gauges ? gaugeList(m.gauges).catch(() => { problem ||= "Couldn't load NOAA gauges"; return []; }) : [],
-  ]);
-  if (ticket !== pending || !map) return;
-  const base = [
-    ...airports.filter((s) => s[m.air] != null && !savedKeys.has(stationKey("metar", s.id)))
-      .map((s) => ({ type: "metar", id: s.id, name: s.name || s.id, lat: s.lat, lon: s.lon, v: s[m.air], dir: s.windDir })),
-    ...gauges.filter((g) => b.contains([g.lat, g.lon]) && !savedKeys.has(stationKey("noaa", g.id))),
-  ];
-
-  const place = (cands, done) => {
+  // Each source draws the moment it lands: gauges (a list kept in this browser), airports
+  // (our cached feed), then the mesonet, a state at a time.
+  let airports = [], gauges = [], meso = [], airFailed = false, gaugeFailed = false, settled = 0;
+  const SOURCES_N = 3;
+  const base = (s) => ({ type: "metar", id: s.id, name: s.name || s.id, lat: s.lat, lon: s.lon, v: s[m.air], dir: s.windDir });
+  const place = () => {
+    if (ticket !== pending || !map) return;
+    const cands = [
+      ...airports.filter((s) => s[m.air] != null && !savedKeys.has(stationKey("metar", s.id))).map(base),
+      ...gauges.filter((g) => b.contains([g.lat, g.lon]) && !savedKeys.has(stationKey("noaa", g.id))),
+      // Airports come with their ICAO names; the mesonet's copies stand in only when that feed failed.
+      ...meso.filter((s) => b.contains([s.lat, s.lon]) && s[m.air] != null && (airFailed || !/_ASOS$/.test(s.network)))
+        .map((s) => ({ ...s, v: s[m.air], dir: s.windDir })),
+    ];
     const shown = declutter(cands, settings.stations.filter((s) => Number.isFinite(s.lat)));
     nearbyLayer.clearLayers(); gaugeLayer.clearLayers();
     for (const s of shown) {
@@ -182,18 +180,14 @@ async function refreshAround(root) {
         });
       }
     }
-    hint.textContent = problem || (done && !shown.length ? `No ${m.label.toLowerCase()} readings here` : "");
+    const done = settled === SOURCES_N;
+    const problem = airFailed && !meso.length && done ? "Couldn't load nearby airports" : gaugeFailed ? "Couldn't load NOAA gauges" : "";
+    hint.textContent = problem || (done && !shown.length ? `No ${m.label.toLowerCase()} readings here` : !done && !shown.length ? "Loading stations…" : "");
   };
-  if (base.length || !airFailed) place(base, false);
-
-  const meso = await mesoP;
-  if (ticket !== pending || !map) return;
-  // Airports come from the proxy with their ICAO names; the mesonet's copies stand in only if it failed.
-  const extra = meso.filter((s) => b.contains([s.lat, s.lon]) && s[m.air] != null && (airFailed || !/_ASOS$/.test(s.network)))
-    .map((s) => ({ ...s, v: s[m.air], dir: s.windDir }));
-  if (airFailed && !extra.length) problem = "Couldn't load nearby airports";
-  if (extra.length || airFailed) place([...base, ...extra], true);
-  else hint.textContent = problem || (!base.length ? `No ${m.label.toLowerCase()} readings here` : "");
+  const land = (p, put) => p.then(put).finally(() => { settled++; place(); });
+  land(m.gauges ? gaugeList(m.gauges).catch(() => { gaugeFailed = true; return []; }) : Promise.resolve([]), (v) => { gauges = v; });
+  land(m.air ? airportsIn(b).catch(() => { airFailed = true; return []; }) : Promise.resolve([]), (v) => { airports = v; });
+  land(m.air && z >= 6 ? mesonetIn(b) : Promise.resolve([]), (v) => { meso = v; });
 }
 
 /**

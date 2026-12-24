@@ -2,14 +2,14 @@
 // records, the daily calendar coloured by a chosen metric, that metric's chart, and the
 // monthly summary for the longer ranges. Up to a year back, free.
 
-import { SOURCES } from "../sources.js?v=202612241130";
-import { colorFor } from "../colors.js?v=202612241130";
-import { calendar, rangeBars, lineChart } from "../charts.js?v=202612241130";
-import { fmt, temp, precip, speed, ymd, day, METRICS, label as unit } from "../units.js?v=202612241130";
-import { stationRow, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612241130";
-import { SMALL } from "../icons.js?v=202612241130";
-import { settings, SITE } from "../store.js?v=202612241130";
-import { shareChart, shareButton, onShare, shareActions } from "../sharechart.js?v=202612241130";
+import { SOURCES } from "../sources.js?v=202612241215";
+import { colorFor } from "../colors.js?v=202612241215";
+import { calendar, rangeBars, lineChart } from "../charts.js?v=202612241215";
+import { fmt, temp, precip, speed, ymd, day, METRICS, label as unit } from "../units.js?v=202612241215";
+import { stationRow, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612241215";
+import { SMALL } from "../icons.js?v=202612241215";
+import { settings, SITE } from "../store.js?v=202612241215";
+import { shareChart, shareButton, onShare, shareActions } from "../sharechart.js?v=202612241215";
 
 // The ranges on offer. A personal station stays at a month: Weather Underground takes one
 // request per day and limits a key to about 30 a minute, so a year would be 365 requests.

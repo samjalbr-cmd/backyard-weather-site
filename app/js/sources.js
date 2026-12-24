@@ -9,8 +9,8 @@
 // Tide gauges: NOAA CO-OPS. Personal stations: Weather Underground with the owner's own key.
 // All three answer browsers directly, so the page talks to them with no server in between.
 
-import { settings } from "./store.js?v=202612241130";
-import { ymd } from "./units.js?v=202612241130";
+import { settings } from "./store.js?v=202612241215";
+import { ymd } from "./units.js?v=202612241215";
 
 const C2F = (c) => (c == null ? null : (c * 9) / 5 + 32);
 const num = (v) => {
@@ -507,9 +507,19 @@ const gaugeLists = new Map();
 /** NOAA's gauges of one kind (waterlevels, met, watertemp), positions only. */
 export function gaugeList(kind = "waterlevels") {
   if (!gaugeLists.has(kind)) {
-    gaugeLists.set(kind, getJSON(`https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=${kind}`)
-      .then((d) => d.stations.map((s) => ({ type: "noaa", id: s.id, name: s.name + (s.state ? `, ${s.state}` : ""), lat: s.lat, lon: s.lng })))
-      .catch((e) => { gaugeLists.delete(kind); throw e; }));
+    // NOAA's lists run ~800 KB and hardly change: keep the positions in this browser for a week.
+    const kept = diskGet(`gauges:${kind}`);
+    if (kept && Date.now() - kept.at < 7 * 86400e3 && Array.isArray(kept.list)) {
+      gaugeLists.set(kind, Promise.resolve(kept.list.map(([id, name, lat, lon]) => ({ type: "noaa", id, name, lat, lon }))));
+    } else {
+      gaugeLists.set(kind, getJSON(`https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=${kind}`)
+        .then((d) => {
+          const list = d.stations.map((s) => ({ type: "noaa", id: s.id, name: s.name + (s.state ? `, ${s.state}` : ""), lat: s.lat, lon: s.lng }));
+          diskSet(`gauges:${kind}`, { at: Date.now(), list: list.map((g) => [g.id, g.name, g.lat, g.lon]) });
+          return list;
+        })
+        .catch((e) => { gaugeLists.delete(kind); throw e; }));
+    }
   }
   return gaugeLists.get(kind);
 }
@@ -584,7 +594,8 @@ export function iemCurrents(state) {
   return cached(`iem:${state}`, 5 * 60e3, async () => {
     // Through our backend, which trims a state's ~700 KB to the fresh stations; straight from
     // Iowa State if that doesn't answer.
-    const d = await getJSON(`${MESONET}?state=${state}`).catch(() => getJSON(`${IEM}/currents.json?state=${state}`));
+    const d = await getJSON(`${MESONET}?state=${state}`, { signal: AbortSignal.timeout(5000) })
+      .catch(() => getJSON(`${IEM}/currents.json?state=${state}`));
     const cutoff = Date.now() - 2 * 3600e3;
     return (d?.data ?? [])
       .filter((o) => Number.isFinite(o.lat) && Number.isFinite(o.lon) && Date.parse(o.utc_valid) >= cutoff)
