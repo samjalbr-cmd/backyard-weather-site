@@ -3,8 +3,8 @@
 // by value along the metric's scale, horizontal grid lines, a white dot on the latest reading
 // and coloured dots on the high and the low.
 
-import { colorFor } from "./colors.js?v=202612241050";
-import { METRICS, scaleValue, fmt, hour, day, time, temp, deg, label as unitLabel } from "./units.js?v=202612241050";
+import { colorFor } from "./colors.js?v=202612241130";
+import { METRICS, scaleValue, fmt, hour, day, time, temp, deg, label as unitLabel } from "./units.js?v=202612241130";
 
 let gid = 0;
 const NS = 'xmlns="http://www.w3.org/2000/svg"';
@@ -31,15 +31,31 @@ function valueGradient(colorAt, vTop, vBot, yTop, yBot) {
   return { id, def: `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${yTop}" x2="0" y2="${yBot === yTop ? yTop + 1 : yBot}">${stops}</linearGradient>` };
 }
 
-/** Catmull-Rom through the points, as cubic Béziers (Swift Charts' .catmullRom). */
+/**
+ * A smooth line through the points that never doubles back or overshoots them: monotone
+ * cubic interpolation (Fritsch–Carlson, Swift Charts' .monotone). Catmull-Rom curled into
+ * hooks where readings sit unevenly in time.
+ */
 function smoothPath(xy) {
-  if (xy.length < 2) return "";
-  let d = `M${xy[0][0].toFixed(1)},${xy[0][1].toFixed(1)}`;
-  for (let i = 0; i < xy.length - 1; i++) {
-    const p0 = xy[i - 1] ?? xy[i], p1 = xy[i], p2 = xy[i + 1], p3 = xy[i + 2] ?? p2;
-    const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
-    const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
-    d += `C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  const n = xy.length;
+  if (n < 2) return "";
+  const f = (v) => v.toFixed(1);
+  let d = `M${f(xy[0][0])},${f(xy[0][1])}`;
+  if (n === 2) return d + `L${f(xy[1][0])},${f(xy[1][1])}`;
+  const dx = [], s = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx[i] = xy[i + 1][0] - xy[i][0];
+    s[i] = dx[i] ? (xy[i + 1][1] - xy[i][1]) / dx[i] : 0;
+  }
+  const m = [s[0]];
+  for (let i = 1; i < n - 1; i++) {
+    if (s[i - 1] * s[i] <= 0) m[i] = 0;
+    else { const w1 = 2 * dx[i] + dx[i - 1], w2 = dx[i] + 2 * dx[i - 1]; m[i] = (w1 + w2) / (w1 / s[i - 1] + w2 / s[i]); }
+  }
+  m[n - 1] = s[n - 2];
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3;
+    d += `C${f(xy[i][0] + h)},${f(xy[i][1] + m[i] * h)} ${f(xy[i + 1][0] - h)},${f(xy[i + 1][1] - m[i + 1] * h)} ${f(xy[i + 1][0])},${f(xy[i + 1][1])}`;
   }
   return d;
 }
@@ -146,7 +162,8 @@ export function lineChart(el, points, metricId, opts = {}) {
     const padT = mode === "full" ? 20 : 6;
     const windStrip = isWind ? 16 : 0;
     const padB = (mode === "full" ? 22 : 6) + windStrip;
-    const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+    // The time axis spans every reading drawn, gusts included, so none fall off the edge.
+    const t0 = Math.min(pts[0].t, gusts[0]?.t ?? Infinity), t1 = Math.max(pts[pts.length - 1].t, gusts[gusts.length - 1]?.t ?? -Infinity);
     const x = (t) => padL + ((t - t0) / (t1 - t0 || 1)) * (W - padL - padR);
     const y = (v) => padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB);
 

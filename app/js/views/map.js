@@ -1,14 +1,14 @@
 // Map tab: your stations, nearby airports and NOAA's gauges, labelled with the chosen metric.
 // Tapping one opens a card with its last 24 hours.
 
-import { settings, setActive, addStation, stationKey } from "../store.js?v=202612241050";
-import { SOURCES, gaugeList, coopsLatest, resolve, TYPE_LABEL, iemCurrents, iemSeries, networkName, STATE_BOUNDS } from "../sources.js?v=202612241050";
-import { colorFor } from "../colors.js?v=202612241050";
-import { deg, fmt, speed, scaleValue, METRICS } from "../units.js?v=202612241050";
-import { esc, loading } from "../ui.js?v=202612241050";
-import { lineChart } from "../charts.js?v=202612241050";
-import { windArrow } from "../icons.js?v=202612241050";
-import { shareChart, shareButton, onShare } from "../sharechart.js?v=202612241050";
+import { settings, setActive, addStation, stationKey } from "../store.js?v=202612241130";
+import { SOURCES, gaugeList, coopsLatest, resolve, TYPE_LABEL, iemCurrents, iemSeries, networkName, STATE_BOUNDS } from "../sources.js?v=202612241130";
+import { colorFor } from "../colors.js?v=202612241130";
+import { deg, fmt, speed, scaleValue, METRICS } from "../units.js?v=202612241130";
+import { esc, loading } from "../ui.js?v=202612241130";
+import { lineChart } from "../charts.js?v=202612241130";
+import { windArrow } from "../icons.js?v=202612241130";
+import { shareChart, shareButton, onShare } from "../sharechart.js?v=202612241130";
 
 const NEARBY = "https://xpgs1i3dg2.execute-api.us-east-1.amazonaws.com/prod/public/nearby";
 
@@ -152,39 +152,48 @@ async function refreshAround(root) {
     return;
   }
   let problem = "", airFailed = false;
-  const [airports, gauges, meso] = await Promise.all([
+  // Airports and gauges draw as soon as they land; the mesonet, slower (a state's file at a
+  // time), fills in after.
+  const mesoP = m.air && z >= 6 ? mesonetIn(b) : Promise.resolve([]);
+  const [airports, gauges] = await Promise.all([
     m.air ? airportsIn(b).catch(() => { airFailed = true; return []; }) : [],
     m.gauges ? gaugeList(m.gauges).catch(() => { problem ||= "Couldn't load NOAA gauges"; return []; }) : [],
-    m.air && z >= 6 ? mesonetIn(b) : [],
   ]);
   if (ticket !== pending || !map) return;
-  // Airports come from the proxy with their ICAO names; the mesonet's copies stand in only if it failed.
-  const extra = meso.filter((s) => b.contains([s.lat, s.lon]) && s[m.air] != null && (airFailed || !/_ASOS$/.test(s.network)));
-  if (airFailed && !extra.length) problem = "Couldn't load nearby airports";
-
-  const cands = [
+  const base = [
     ...airports.filter((s) => s[m.air] != null && !savedKeys.has(stationKey("metar", s.id)))
       .map((s) => ({ type: "metar", id: s.id, name: s.name || s.id, lat: s.lat, lon: s.lon, v: s[m.air], dir: s.windDir })),
     ...gauges.filter((g) => b.contains([g.lat, g.lon]) && !savedKeys.has(stationKey("noaa", g.id))),
-    ...extra.map((s) => ({ ...s, v: s[m.air], dir: s.windDir })),
   ];
-  const shown = declutter(cands, settings.stations.filter((s) => Number.isFinite(s.lat)));
 
-  nearbyLayer.clearLayers(); gaugeLayer.clearLayers();
-  for (const s of shown) {
-    const isGauge = s.type === "noaa";
-    const mk = L.marker([s.lat, s.lon], {
-      icon: isGauge ? pin("", "#0A84FF", "gauge loading") : pin(label(metric, s.v, s.dir), colour(metric, s.v), s.type === "iem" ? "nearby meso" : "nearby"),
-      title: s.name,
-    }).on("click", (e) => { L.DomEvent.stopPropagation(e); showCard(root, s); }).addTo(isGauge ? gaugeLayer : nearbyLayer);
-    if (isGauge) {
-      coopsLatest(s.id, m.product).then((r) => {
-        if (ticket !== pending) return;
-        mk.setIcon(r ? pin(label(metric, r.v, r.dir), colour(metric, r.v), "nearby gauge") : pin("", "#0A84FF", "gauge"));
-      });
+  const place = (cands, done) => {
+    const shown = declutter(cands, settings.stations.filter((s) => Number.isFinite(s.lat)));
+    nearbyLayer.clearLayers(); gaugeLayer.clearLayers();
+    for (const s of shown) {
+      const isGauge = s.type === "noaa";
+      const mk = L.marker([s.lat, s.lon], {
+        icon: isGauge ? pin("", "#0A84FF", "gauge loading") : pin(label(metric, s.v, s.dir), colour(metric, s.v), s.type === "iem" ? "nearby meso" : "nearby"),
+        title: s.name,
+      }).on("click", (e) => { L.DomEvent.stopPropagation(e); showCard(root, s); }).addTo(isGauge ? gaugeLayer : nearbyLayer);
+      if (isGauge) {
+        coopsLatest(s.id, m.product).then((r) => {
+          if (ticket !== pending) return;
+          mk.setIcon(r ? pin(label(metric, r.v, r.dir), colour(metric, r.v), "nearby gauge") : pin("", "#0A84FF", "gauge"));
+        });
+      }
     }
-  }
-  hint.textContent = problem || (!shown.length ? `No ${m.label.toLowerCase()} readings here` : "");
+    hint.textContent = problem || (done && !shown.length ? `No ${m.label.toLowerCase()} readings here` : "");
+  };
+  if (base.length || !airFailed) place(base, false);
+
+  const meso = await mesoP;
+  if (ticket !== pending || !map) return;
+  // Airports come from the proxy with their ICAO names; the mesonet's copies stand in only if it failed.
+  const extra = meso.filter((s) => b.contains([s.lat, s.lon]) && s[m.air] != null && (airFailed || !/_ASOS$/.test(s.network)))
+    .map((s) => ({ ...s, v: s[m.air], dir: s.windDir }));
+  if (airFailed && !extra.length) problem = "Couldn't load nearby airports";
+  if (extra.length || airFailed) place([...base, ...extra], true);
+  else hint.textContent = problem || (!base.length ? `No ${m.label.toLowerCase()} readings here` : "");
 }
 
 /**

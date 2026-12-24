@@ -9,8 +9,8 @@
 // Tide gauges: NOAA CO-OPS. Personal stations: Weather Underground with the owner's own key.
 // All three answer browsers directly, so the page talks to them with no server in between.
 
-import { settings } from "./store.js?v=202612241050";
-import { ymd } from "./units.js?v=202612241050";
+import { settings } from "./store.js?v=202612241130";
+import { ymd } from "./units.js?v=202612241130";
 
 const C2F = (c) => (c == null ? null : (c * 9) / 5 + 32);
 const num = (v) => {
@@ -115,19 +115,29 @@ export function feelsLike(t, rh, mph) {
   return t;
 }
 
+// The NWS sometimes withholds a report's wind (quality code Z) though the report itself has
+// it: "23021G31KT". Read it from there instead.
+function rawWind(raw = "") {
+  const m = /\s(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT\b/.exec(raw);
+  if (!m) return null;
+  return { dir: m[1] === "VRB" ? null : +m[1], mph: +m[2] * 1.15078, gust: m[3] ? +m[3] * 1.15078 : null };
+}
+
 function nwsPoint(p) {
   const tempF = nwsVal(p.temperature);
+  const rw = p.windSpeed?.value == null || p.windDirection?.value == null ? rawWind(p.rawMessage) : null;
+  const windMph = nwsVal(p.windSpeed) ?? rw?.mph ?? null;
   const visM = p.visibility?.value;
   const rainM = p.precipitationLastHour?.value;
   return {
     t: Date.parse(p.timestamp),
     tempF,
-    feelsF: feelsLike(tempF, p.relativeHumidity?.value, nwsVal(p.windSpeed)),
+    feelsF: feelsLike(tempF, p.relativeHumidity?.value, windMph),
     humidity: p.relativeHumidity?.value ?? null,
     dewF: nwsVal(p.dewpoint),
-    windMph: nwsVal(p.windSpeed),
-    windDir: p.windDirection?.value ?? null,
-    gustMph: nwsVal(p.windGust),
+    windMph,
+    windDir: p.windDirection?.value ?? rw?.dir ?? null,
+    gustMph: nwsVal(p.windGust) ?? rw?.gust ?? null,
     pressureInHg: nwsVal(p.barometricPressure) ?? nwsVal(p.seaLevelPressure),
     visibilityMi: visM == null ? null : visM / 1609.344,
     // The NWS has given this in metres and, since late 2026, in millimetres: go by the unit it names.
@@ -546,6 +556,7 @@ export async function resolve(type, id) {
 // Fills the map in between airports. Currents come a state at a time; the map asks only for
 // the states in view.
 const IEM = "https://mesonet.agron.iastate.edu/api/1";
+const MESONET = "https://xpgs1i3dg2.execute-api.us-east-1.amazonaws.com/prod/public/mesonet";
 const KT = 1.15078;
 const titled = (s = "") => s.trim().toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/\s+@\s+/g, " @ ");
 const NETWORK = [[/_RWIS$/, "Road weather"], [/_DCP$/, "River & lake gauge"], [/_COOP$/, "Co-op observer"], [/_ASOS$/, "Airport"],
@@ -571,7 +582,9 @@ function iemPoint(o) {
 /** One state's stations that have reported in the last two hours, with their latest readings. */
 export function iemCurrents(state) {
   return cached(`iem:${state}`, 5 * 60e3, async () => {
-    const d = await getJSON(`${IEM}/currents.json?state=${state}`);
+    // Through our backend, which trims a state's ~700 KB to the fresh stations; straight from
+    // Iowa State if that doesn't answer.
+    const d = await getJSON(`${MESONET}?state=${state}`).catch(() => getJSON(`${IEM}/currents.json?state=${state}`));
     const cutoff = Date.now() - 2 * 3600e3;
     return (d?.data ?? [])
       .filter((o) => Number.isFinite(o.lat) && Number.isFinite(o.lon) && Date.parse(o.utc_valid) >= cutoff)

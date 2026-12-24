@@ -1,6 +1,6 @@
 // Display units. Data stays canonical (°F, mph, inHg, inches, miles) until it's shown.
 
-import { settings } from "./store.js?v=202612241050";
+import { settings } from "./store.js?v=202612241130";
 
 const ok = (v) => v != null && Number.isFinite(v);
 

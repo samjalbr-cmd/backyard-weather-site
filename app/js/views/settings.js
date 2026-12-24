@@ -1,10 +1,10 @@
 // Settings: stations, units, time, colour theme, the Weather Underground key, and about.
 
-import { settings, save, SITE, TIP_JAR } from "../store.js?v=202612241050";
-import { PRESETS, scaleGradient } from "../colors.js?v=202612241050";
-import { TYPE_LABEL, clearCache } from "../sources.js?v=202612241050";
-import { esc, openStations, openAddStation } from "../ui.js?v=202612241050";
-import { SMALL } from "../icons.js?v=202612241050";
+import { settings, save, SITE, TIP_JAR } from "../store.js?v=202612241130";
+import { PRESETS, scaleGradient } from "../colors.js?v=202612241130";
+import { TYPE_LABEL, clearCache } from "../sources.js?v=202612241130";
+import { esc, openStations, openAddStation } from "../ui.js?v=202612241130";
+import { SMALL } from "../icons.js?v=202612241130";
 
 const APP_STORE = "https://apps.apple.com/us/app/backyard-weather-pws/id6759879178";
 
@@ -55,7 +55,7 @@ export function render(root) {
 
     <section class="group"><h3>About</h3>
       <div class="card list">
-        ${TIP_JAR ? `<a class="list-row tip-row" href="${TIP_JAR}" data-tip><span class="tip-ic">${SMALL.coffee}</span><span class="row-text"><b>Leave a Tip</b><small>Backyard Weather is free with no ads. A coffee on Ko-fi helps keep it running.</small></span>${SMALL.chevron}</a>` : ""}
+        ${TIP_JAR ? `<a class="list-row tip-row" href="${TIP_JAR}" data-tip><span class="tip-ic">${SMALL.coffee}</span><span class="row-text"><b>Leave a Tip</b><small>Backyard Weather is free on the web. Help keep it that way!</small></span>${SMALL.chevron}</a>` : ""}
         <a class="list-row" href="${APP_STORE}"><span class="row-text"><b>Backyard Weather for iPhone</b><small>Widgets, Apple Watch, alerts and your station's full history</small></span>${SMALL.chevron}</a>
         <a class="list-row" href="${SITE}support.html"><span class="row-text"><b>Help &amp; Support</b><small>Questions, and how to reach us</small></span>${SMALL.chevron}</a>
         <a class="list-row" href="${SITE}privacy.html"><span class="row-text"><b>Privacy</b></span>${SMALL.chevron}</a>
