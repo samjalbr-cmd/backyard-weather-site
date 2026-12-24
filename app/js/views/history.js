@@ -2,13 +2,13 @@
 // records, the daily calendar coloured by a chosen metric, that metric's chart, and the
 // monthly summary for the longer ranges. Up to a year back, free.
 
-import { SOURCES } from "../sources.js?v=202612232130";
-import { colorFor } from "../colors.js?v=202612232130";
-import { calendar, rangeBars, lineChart } from "../charts.js?v=202612232130";
-import { fmt, temp, precip, speed, ymd, day, METRICS, label as unit } from "../units.js?v=202612232130";
-import { stationRow, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612232130";
-import { SMALL } from "../icons.js?v=202612232130";
-import { settings, SITE } from "../store.js?v=202612232130";
+import { SOURCES } from "../sources.js?v=202612232300";
+import { colorFor } from "../colors.js?v=202612232300";
+import { calendar, rangeBars, lineChart } from "../charts.js?v=202612232300";
+import { fmt, temp, precip, speed, ymd, day, METRICS, label as unit } from "../units.js?v=202612232300";
+import { stationRow, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612232300";
+import { SMALL } from "../icons.js?v=202612232300";
+import { settings, SITE } from "../store.js?v=202612232300";
 
 // The ranges on offer. A personal station stays at a month: Weather Underground takes one
 // request per day and limits a key to about 30 a minute, so a year would be 365 requests.
@@ -211,7 +211,7 @@ function summary(rows, cm) {
       <div class="sum-big"><b style="color:${colorFor(cm.scale, perWet)}">${show(cm, total)}</b><span>${cm.words[0]}</span></div>
       <div class="sum-track"><i style="left:0;width:${share}%;background:var(--blue)"></i></div>
       <div class="sum-ends"><span>${wet.length} rainy ${wet.length === 1 ? "day" : "days"}</span><span>${share}% of days</span></div>
-      <div class="sum-foot"><div><b>${wet.length ? show(cm, perWet) : "—"}</b><span>On a rainy day</span></div><div><b>${v.length - wet.length}</b><span>Dry days</span></div></div>
+      <div class="sum-foot"><div><b style="color:${colorFor(cm.scale, perWet)}">${wet.length ? show(cm, perWet) : "—"}</b><span>On a rainy day</span></div><div><b>${v.length - wet.length}</b><span>Dry days</span></div></div>
     </div>`;
   }
   const avg = mean(v);
@@ -222,8 +222,8 @@ function summary(rows, cm) {
   return `<div class="card hsum">${head("Average")}
     <div class="sum-big"><b style="color:${colorFor(cm.scale, avg)}">${show(cm, avg)}</b><span>${cm.words[0]}</span></div>
     <div class="sum-track" style="background:${grad}"><i style="left:${a}%;width:${w}%;background:${grad};background-size:${(100 / w) * 100}% 100%;background-position:${pos}% 0"></i><em style="left:${at(avg)}%"></em></div>
-    <div class="sum-ends"><span>${show(cm, lo)}</span><span>${show(cm, hi)}</span></div>
-    <div class="sum-foot"><div><b>${show(cm, med)}</b><span>Median day</span></div><div><b>${show(cm, p10)} – ${show(cm, p90)}</b><span>Most days</span></div></div>
+    <div class="sum-ends"><span style="color:${colorFor(cm.scale, lo)}">${show(cm, lo)}</span><span style="color:${colorFor(cm.scale, hi)}">${show(cm, hi)}</span></div>
+    <div class="sum-foot"><div><b style="color:${colorFor(cm.scale, med)}">${show(cm, med)}</b><span>Median day</span></div><div><b><i style="color:${colorFor(cm.scale, p10)}">${show(cm, p10)}</i> – <i style="color:${colorFor(cm.scale, p90)}">${show(cm, p90)}</i></b><span>Most days</span></div></div>
   </div>`;
 }
 

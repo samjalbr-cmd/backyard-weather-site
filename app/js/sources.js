@@ -9,8 +9,8 @@
 // Tide gauges: NOAA CO-OPS. Personal stations: Weather Underground with the owner's own key.
 // All three answer browsers directly, so the page talks to them with no server in between.
 
-import { settings } from "./store.js?v=202612232130";
-import { ymd } from "./units.js?v=202612232130";
+import { settings } from "./store.js?v=202612232300";
+import { ymd } from "./units.js?v=202612232300";
 
 const C2F = (c) => (c == null ? null : (c * 9) / 5 + 32);
 const num = (v) => {
@@ -493,10 +493,33 @@ const km = (a, b, c, d) => {
   return Math.sqrt(x * x + y * y) * 6371;
 };
 
-let tideList = null;
-export function tideStations() {
-  return (tideList ??= getJSON("https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=waterlevels")
-    .then((d) => d.stations.map((s) => ({ type: "noaa", id: s.id, name: s.name + (s.state ? `, ${s.state}` : ""), lat: s.lat, lon: s.lng }))));
+const gaugeLists = new Map();
+/** NOAA's gauges of one kind (waterlevels, met, watertemp), positions only. */
+export function gaugeList(kind = "waterlevels") {
+  if (!gaugeLists.has(kind)) {
+    gaugeLists.set(kind, getJSON(`https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=${kind}`)
+      .then((d) => d.stations.map((s) => ({ type: "noaa", id: s.id, name: s.name + (s.state ? `, ${s.state}` : ""), lat: s.lat, lon: s.lng })))
+      .catch((e) => { gaugeLists.delete(kind); throw e; }));
+  }
+  return gaugeLists.get(kind);
+}
+export function tideStations() { return gaugeList("waterlevels"); }
+
+const latest = new Map();
+/** A gauge's newest reading of one product, for the map's labels: { v, dir } in the app's units, or null. */
+export function coopsLatest(id, product) {
+  const k = `${id}:${product}`, hit = latest.get(k);
+  if (hit && Date.now() - hit.at < 6 * 60e3) return hit.p;
+  const p = getJSON(coops(id, product, "date=latest")).then((d) => {
+    const r = d?.data?.[0];
+    if (!r || Date.now() - Date.parse(r.t.replace(" ", "T") + ":00Z") > 3 * 3600e3) return null;
+    if (product === "wind") return num(r.s) == null ? null : { v: num(r.s) * 1.15078, dir: num(r.d) };
+    const v = num(r.v);
+    if (v == null) return null;
+    return { v: product === "air_pressure" ? v / 33.8639 : v };
+  }).catch(() => null);
+  latest.set(k, { at: Date.now(), p });
+  return p;
 }
 
 /** Airports and tide gauges near a place, nearest first, with type badges, like the app's picker. */

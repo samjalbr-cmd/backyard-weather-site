@@ -3,8 +3,8 @@
 // by value along the metric's scale, horizontal grid lines, a white dot on the latest reading
 // and coloured dots on the high and the low.
 
-import { colorFor } from "./colors.js?v=202612232130";
-import { METRICS, scaleValue, fmt, hour, day, time, temp, deg, label as unitLabel } from "./units.js?v=202612232130";
+import { colorFor } from "./colors.js?v=202612232300";
+import { METRICS, scaleValue, fmt, hour, day, time, temp, deg, label as unitLabel } from "./units.js?v=202612232300";
 
 let gid = 0;
 const NS = 'xmlns="http://www.w3.org/2000/svg"';
@@ -204,7 +204,7 @@ export function lineChart(el, points, metricId, opts = {}) {
           marks += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="2.8" fill="${c}"/>`;
           if (mode === "full") {
             const anchor = xx < padL + 30 ? "start" : xx > W - padR - 30 ? "end" : "middle";
-            marks += `<text class="ax ext" x="${xx.toFixed(1)}" y="${(above ? yy - 7 : yy + 14).toFixed(1)}" text-anchor="${anchor}" fill="${c}">${fmt(metricId, pts[i][m.key])}</text>`;
+            marks += `<text class="ax ext" x="${xx.toFixed(1)}" y="${(above ? yy - 7 : yy + 14).toFixed(1)}" text-anchor="${anchor}" style="fill:${c}">${fmt(metricId, pts[i][m.key])}</text>`;
           }
         }
       }
@@ -233,7 +233,7 @@ export function lineChart(el, points, metricId, opts = {}) {
       if (mode === "full" && gusts.length) {
         const top = gusts.reduce((a2, p) => (p.gustMph > a2.gustMph ? p : a2));
         const xx = x(top.t), anchor = xx < padL + 40 ? "start" : xx > W - padR - 40 ? "end" : "middle";
-        wind += `<text class="ax ext" x="${xx.toFixed(1)}" y="${(y(gustConv(top.gustMph)) - 14).toFixed(1)}" text-anchor="${anchor}" fill="${colorFor("windGust", top.gustMph)}">${fmt("windGust", top.gustMph, { short: true })} gust</text>`;
+        wind += `<text class="ax ext" x="${xx.toFixed(1)}" y="${(y(gustConv(top.gustMph)) - 14).toFixed(1)}" text-anchor="${anchor}" style="fill:${colorFor("windGust", top.gustMph)}">${fmt("windGust", top.gustMph, { short: true })} gust</text>`;
       }
       const n = Math.max(3, Math.floor((W - padL - padR) / (mode === "compact" ? 16 : 22)));
       const yy = H - padB + windStrip / 2 + 2;

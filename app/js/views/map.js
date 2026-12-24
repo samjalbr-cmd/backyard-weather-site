@@ -1,23 +1,54 @@
-// Map tab: your stations with their current temperature, nearby airports, and tide gauges.
+// Map tab: your stations, nearby airports and NOAA's gauges, labelled with the chosen metric.
+// Tapping one opens a card with its last 24 hours.
 
-import { settings, setActive, addStation, stationKey } from "../store.js?v=202612232130";
-import { SOURCES, tideStations, resolve, TYPE_LABEL } from "../sources.js?v=202612232130";
-import { colorFor } from "../colors.js?v=202612232130";
-import { deg, fmt } from "../units.js?v=202612232130";
-import { esc, loading } from "../ui.js?v=202612232130";
+import { settings, setActive, addStation, stationKey } from "../store.js?v=202612232300";
+import { SOURCES, gaugeList, coopsLatest, resolve, TYPE_LABEL } from "../sources.js?v=202612232300";
+import { colorFor } from "../colors.js?v=202612232300";
+import { deg, fmt, speed, scaleValue, METRICS } from "../units.js?v=202612232300";
+import { esc, loading } from "../ui.js?v=202612232300";
+import { lineChart } from "../charts.js?v=202612232300";
+import { windArrow } from "../icons.js?v=202612232300";
 
 const NEARBY = "https://xpgs1i3dg2.execute-api.us-east-1.amazonaws.com/prod/public/nearby";
 
-let map, savedLayer, nearbyLayer, tideLayer, lastView;
+// What each metric reads: an airport's field, a gauge's CO-OPS product and which gauges have it.
+const MAP_METRICS = {
+  temperature: { label: "Temp", air: "tempF", product: "air_temperature", gauges: "met" },
+  wind: { label: "Wind", air: "windMph", product: "wind", gauges: "met" },
+  humidity: { label: "Humidity", air: "humidity" },
+  pressure: { label: "Pressure", air: "pressureInHg", product: "air_pressure", gauges: "met" },
+  waterTemp: { label: "Water Temp", product: "water_temperature", gauges: "watertemp" },
+  waterLevel: { label: "Water Level", product: "water_level", gauges: "waterlevels" },
+};
+// The app's point names for each metric, where a station's readings keep them.
+const KEY = Object.fromEntries(Object.keys(MAP_METRICS).map((k) => [k, METRICS[k].key]));
 
-const pin = (label, colour, cls = "") => L.divIcon({
+let map, savedLayer, nearbyLayer, gaugeLayer, lastView, open = null;
+let metric = "temperature";
+// Saved stations' markers and latest readings, by station key (kept off the stations, which are saved to storage).
+const marks = new Map();
+
+/** A pin's text for one value of the chosen metric. */
+function label(id, v, dir) {
+  if (v == null) return "";
+  if (id === "temperature" || id === "waterTemp") return deg(v);
+  if (id === "wind") return `${windArrow(dir, "currentColor", 11)}${Math.round(speed(v))}`;
+  if (id === "humidity") return `${Math.round(v)}%`;
+  if (id === "pressure") return fmt("pressure", v, { unit: false });
+  return `${v.toFixed(1)} ft`;
+}
+const colour = (id, v) => colorFor(METRICS[id].scale, scaleValue(id, v));
+
+const pin = (html, c, cls = "") => L.divIcon({
   className: "", iconSize: [0, 0], iconAnchor: [0, 0],
-  html: `<span class="pin ${cls}" style="--c:${colour}">${esc(label)}</span>`,
+  html: `<span class="pin ${cls}" style="--c:${c}">${html}</span>`,
 });
 
 export async function render(root, st) {
   root.innerHTML = `<div class="map-wrap"><div id="map"></div>
-    <div class="map-hint muted small"></div><div class="map-card" hidden></div></div>`;
+    <div class="map-top"><div class="map-metrics" role="tablist" aria-label="Map metric">${Object.entries(MAP_METRICS).map(([k, m]) =>
+      `<button role="tab" data-m="${k}" class="${k === metric ? "on" : ""}" aria-selected="${k === metric}">${m.label}</button>`).join("")}</div>
+    <div class="map-hint muted small"></div></div><div class="map-card" hidden></div></div>`;
   if (!window.L) {
     await new Promise((ok, fail) => {
       const css = document.createElement("link");
@@ -36,7 +67,7 @@ export async function render(root, st) {
   L.tileLayer(`${esri}/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 16,
     attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
   L.tileLayer(`${esri}/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 16 }).addTo(map);
-  tideLayer = L.layerGroup().addTo(map);
+  gaugeLayer = L.layerGroup().addTo(map);
   nearbyLayer = L.layerGroup().addTo(map);
   savedLayer = L.layerGroup().addTo(map);
 
@@ -47,87 +78,125 @@ export async function render(root, st) {
   else map.setView([39.5, -98.35], 4);
 
   map.on("moveend", () => { lastView = { c: map.getCenter(), z: map.getZoom() }; refreshAround(root); });
-  map.on("click", () => (root.querySelector(".map-card").hidden = true));
+  map.on("click", () => { open = null; root.querySelector(".map-card").hidden = true; });
+
+  root.querySelector(".map-metrics").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-m]");
+    if (!b || b.dataset.m === metric) return;
+    metric = b.dataset.m;
+    root.querySelectorAll(".map-metrics button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); });
+    drawSaved();
+    refreshAround(root);
+    if (open) showCard(root, open);
+  });
 
   // Saved stations, each with its current reading.
   for (const s of saved) {
-    const m = L.marker([s.lat, s.lon], { icon: pin(s.name, "#fff", "saved loading"), zIndexOffset: 1000 }).addTo(savedLayer);
-    m.on("click", () => showCard(root, { ...s, saved: true }));
-    SOURCES[s.type].current(s).then((now) => {
-      if (!now) return;
-      const v = now.tempF ?? now.waterTempF;
-      // The station on view gets the app's heavier white outline; the others wear their colour.
-      const cls = s.key === (settings.activeKey ?? saved[0]?.key) ? "saved active" : "saved";
-      m.setIcon(pin(v == null ? s.name : deg(v), colorFor(now.tempF != null ? "temperature" : "waterTemperature", v), cls));
-      s._now = now;
-    }).catch(() => m.setIcon(pin(s.name, "#8e8e93", "saved")));
+    const mk = { marker: L.marker([s.lat, s.lon], { icon: pin(esc(s.name), "#fff", "saved loading"), zIndexOffset: 1000 }).addTo(savedLayer) };
+    marks.set(s.key, mk);
+    mk.marker.on("click", (e) => { L.DomEvent.stopPropagation(e); showCard(root, { ...s, saved: true }); });
+    SOURCES[s.type].current(s).then((now) => { mk.now = now; drawSaved(); })
+      .catch(() => mk.marker.setIcon(pin(esc(s.name), "#8e8e93", "saved")));
   }
   refreshAround(root);
+}
+
+/** Saved stations wear the chosen metric when they have it, and their name when they don't. */
+function drawSaved() {
+  const active = settings.activeKey ?? settings.stations[0]?.key;
+  for (const s of settings.stations) {
+    const mk = marks.get(s.key);
+    if (!mk || mk.now === undefined) continue;
+    const v = mk.now?.[KEY[metric]];
+    const cls = `saved${s.key === active ? " active" : ""}`;
+    mk.marker.setIcon(v == null ? pin(esc(s.name), "#8e8e93", cls) : pin(label(metric, v, mk.now.windDir), colour(metric, v), cls));
+  }
+}
+
+/** Airports in view, through our proxy: aviationweather.gov doesn't answer browsers. */
+async function airportsIn(b) {
+  // The proxy takes at most 14° by 24°; on a wider view, ask for the middle of it.
+  const c = b.getCenter();
+  const s = Math.max(b.getSouth(), c.lat - 6.9), n = Math.min(b.getNorth(), c.lat + 6.9);
+  const w = Math.max(b.getWest(), c.lng - 11.9), e = Math.min(b.getEast(), c.lng + 11.9);
+  const bbox = [s, w, n, e].map((v) => v.toFixed(2)).join(",");
+  // aviationweather.gov, behind the proxy, is sometimes slow enough to time out; once more usually lands.
+  let res = await fetch(`${NEARBY}?bbox=${bbox}`).catch(() => null);
+  if (!res?.ok) res = await fetch(`${NEARBY}?bbox=${bbox}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()).stations ?? [];
 }
 
 let pending = 0;
 async function refreshAround(root) {
   const ticket = ++pending;
-  const b = map.getBounds(), z = map.getZoom();
+  const b = map.getBounds(), z = map.getZoom(), m = MAP_METRICS[metric];
   const hint = root.querySelector(".map-hint");
   const savedKeys = new Set(settings.stations.map((s) => s.key));
-
-  // Airports, through our own small proxy: aviationweather.gov doesn't answer browsers.
-  if (z >= 6) {
-    const bbox = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map((v) => v.toFixed(2)).join(",");
-    try {
-      // aviationweather.gov, behind the proxy, is sometimes slow enough to time out; once
-      // more usually lands.
-      let res = await fetch(`${NEARBY}?bbox=${bbox}`).catch(() => null);
-      if (!res?.ok) res = await fetch(`${NEARBY}?bbox=${bbox}`);
-      const { stations = [] } = res.ok ? await res.json() : {};
-      if (ticket !== pending) return;
-      nearbyLayer.clearLayers();
-      for (const s of thin(stations, b)) {
-        if (savedKeys.has(stationKey("metar", s.id))) continue;
-        L.marker([s.lat, s.lon], { icon: pin(`${deg(s.tempF)}`, colorFor("temperature", s.tempF), "nearby"), title: s.name || s.id })
-          .on("click", (e) => { L.DomEvent.stopPropagation(e); showCard(root, { type: "metar", id: s.id, name: s.name || s.id, lat: s.lat, lon: s.lon, tempF: s.tempF }); })
-          .addTo(nearbyLayer);
-      }
-      hint.textContent = "";
-    } catch { hint.textContent = "Couldn't load nearby airports"; }
-  } else {
-    nearbyLayer.clearLayers();
-    hint.textContent = "Zoom in to see airports and tide gauges";
+  if (z < 5) {
+    nearbyLayer.clearLayers(); gaugeLayer.clearLayers();
+    hint.textContent = "Zoom in to see airports and NOAA gauges";
+    return;
   }
+  let problem = "";
+  const [airports, gauges] = await Promise.all([
+    m.air ? airportsIn(b).catch(() => { problem = "Couldn't load nearby airports"; return []; }) : [],
+    m.gauges ? gaugeList(m.gauges).catch(() => { problem ||= "Couldn't load NOAA gauges"; return []; }) : [],
+  ]);
+  if (ticket !== pending || !map) return;
 
-  // Tide gauges: positions only until one is tapped.
-  tideLayer.clearLayers();
-  if (z >= 7) {
-    const tides = await tideStations().catch(() => []);
-    if (ticket !== pending) return;
-    for (const t of tides) {
-      if (!b.contains([t.lat, t.lon]) || savedKeys.has(stationKey("noaa", t.id))) continue;
-      L.marker([t.lat, t.lon], { icon: pin("", "#0A84FF", "tide"), title: t.name })
-        .on("click", (e) => { L.DomEvent.stopPropagation(e); showCard(root, t); })
-        .addTo(tideLayer);
+  const cands = [
+    ...airports.filter((s) => s[m.air] != null && !savedKeys.has(stationKey("metar", s.id)))
+      .map((s) => ({ type: "metar", id: s.id, name: s.name || s.id, lat: s.lat, lon: s.lon, v: s[m.air], dir: s.windDir })),
+    ...gauges.filter((g) => b.contains([g.lat, g.lon]) && !savedKeys.has(stationKey("noaa", g.id))),
+  ];
+  const shown = declutter(cands, settings.stations.filter((s) => Number.isFinite(s.lat)));
+
+  nearbyLayer.clearLayers(); gaugeLayer.clearLayers();
+  for (const s of shown) {
+    const isGauge = s.type === "noaa";
+    const mk = L.marker([s.lat, s.lon], {
+      icon: isGauge ? pin("", "#0A84FF", "gauge loading") : pin(label(metric, s.v, s.dir), colour(metric, s.v), "nearby"),
+      title: s.name,
+    }).on("click", (e) => { L.DomEvent.stopPropagation(e); showCard(root, s); }).addTo(isGauge ? gaugeLayer : nearbyLayer);
+    if (isGauge) {
+      coopsLatest(s.id, m.product).then((r) => {
+        if (ticket !== pending) return;
+        mk.setIcon(r ? pin(label(metric, r.v, r.dir), colour(metric, r.v), "nearby gauge") : pin("", "#0A84FF", "gauge"));
+      });
     }
   }
+  hint.textContent = problem || (!shown.length ? `No ${m.label.toLowerCase()} readings here` : "");
 }
 
-/** One label per grid cell so pins don't stack, as the app thins them. */
-function thin(stations, bounds) {
-  const cell = (bounds.getEast() - bounds.getWest()) / 9;
-  const seen = new Map();
-  for (const s of stations) {
-    const k = `${Math.floor(s.lat / cell)}:${Math.floor(s.lon / cell)}`;
-    if (!seen.has(k)) seen.set(k, s);
+/**
+ * As many pins as fit without touching, as the app thins them: each takes a label-sized box
+ * on screen, saved stations first, the rest in a fixed order so panning doesn't reshuffle them.
+ */
+function declutter(cands, saved) {
+  const W = 50, H = 26, boxes = [];
+  const fits = (p) => boxes.every((q) => Math.abs(p.x - q.x) >= W || Math.abs(p.y - q.y) >= H);
+  for (const s of saved) boxes.push(map.latLngToContainerPoint([s.lat, s.lon]));
+  const hash = (id) => [...String(id)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  const out = [];
+  for (const s of cands.sort((a, b) => hash(a.id) - hash(b.id))) {
+    const p = map.latLngToContainerPoint([s.lat, s.lon]);
+    if (!fits(p)) continue;
+    boxes.push(p); out.push(s);
+    if (out.length >= 160) break;
   }
-  return [...seen.values()];
+  return out;
 }
 
 async function showCard(root, s) {
+  open = s;
   const card = root.querySelector(".map-card");
   card.hidden = false;
   const key = stationKey(s.type, s.id);
   const saved = settings.stations.find((x) => x.key === key);
   card.innerHTML = `<div class="mc-h"><span class="badge ${s.type}">${TYPE_LABEL[s.type]}</span><b>${esc(s.name)}</b><small>${esc(s.id)}</small></div>
     <div class="mc-v">${loading()}</div>
+    <div class="mc-chart-h"></div><div class="mc-chart"></div>
     <div class="mc-a">${saved ? `<button class="btn" data-go>Show</button>` : `<button class="btn" data-add>Add Station</button>`}</div>`;
   card.querySelector("[data-go]")?.addEventListener("click", () => { setActive(key); location.hash = "#/current"; });
   card.querySelector("[data-add]")?.addEventListener("click", async (e) => {
@@ -136,18 +205,33 @@ async function showCard(root, s) {
     catch { e.target.textContent = "Couldn't add"; }
   });
   const v = card.querySelector(".mc-v");
-  try {
-    const st = saved ?? { ...s, tz: s.tz };
-    const now = s._now ?? (await SOURCES[s.type].current(st));
-    if (!now) { v.innerHTML = `<span class="muted">No recent readings</span>`; return; }
-    const parts = [];
-    if (now.tempF != null) parts.push(`<b style="color:${colorFor("temperature", now.tempF)}">${fmt("temperature", now.tempF)}</b>`);
-    if (now.windMph != null) parts.push(`Wind ${fmt("wind", now.windMph)}`);
-    if (now.humidity != null) parts.push(`${fmt("humidity", now.humidity)} humidity`);
-    if (now.waterTempF != null) parts.push(`Water <b style="color:${colorFor("waterTemperature", now.waterTempF)}">${fmt("waterTemp", now.waterTempF)}</b>`);
-    if (now.waterLevelFt != null) parts.push(`Level ${fmt("waterLevel", now.waterLevelFt)}`);
-    v.innerHTML = parts.join(" · ") || `<span class="muted">No recent readings</span>`;
-  } catch { v.innerHTML = `<span class="muted">Couldn't load readings</span>`; }
+  const st = saved ?? s;
+  let pts;
+  try { pts = await SOURCES[s.type].series(st, 1); }
+  catch { if (open === s) v.innerHTML = `<span class="muted">Couldn't load readings</span>`; return; }
+  if (open !== s) return;
+  const cutoff = Date.now() - 24 * 3600e3;
+  pts = pts.filter((p) => p.t >= cutoff);
+  const lastOf = (k) => { for (let i = pts.length - 1; i >= 0; i--) if (pts[i][k] != null) return pts[i]; return null; };
+
+  const parts = [];
+  const add = (id, text) => { const p = lastOf(METRICS[id].key); if (p) parts.push(text(p)); };
+  add("temperature", (p) => `<b style="color:${colour("temperature", p.tempF)}">${fmt("temperature", p.tempF)}</b>`);
+  add("wind", (p) => `Wind ${fmt("wind", p.windMph)}`);
+  add("humidity", (p) => `${fmt("humidity", p.humidity)} humidity`);
+  add("waterTemp", (p) => `Water <b style="color:${colour("waterTemp", p.waterTempF)}">${fmt("waterTemp", p.waterTempF)}</b>`);
+  add("waterLevel", (p) => `Level ${fmt("waterLevel", p.waterLevelFt)}`);
+  v.innerHTML = parts.join(" · ") || `<span class="muted">No readings in the last day</span>`;
+
+  // The chosen metric's day, or the first one this station has.
+  const has = (id) => pts.filter((p) => p[KEY[id]] != null).length >= 2;
+  const id = [metric, "temperature", "waterLevel", "waterTemp", "wind", "pressure", "humidity"].find(has);
+  if (!id) return;
+  card.querySelector(".mc-chart-h").innerHTML = `<b>${METRICS[id].name}</b> <span class="muted">· last 24 hours${id !== metric ? ` · no ${MAP_METRICS[metric].label.toLowerCase()} here` : ""}</span>`;
+  lineChart(card.querySelector(".mc-chart"), pts, id, { mode: "full", height: 140, tz: st.tz });
 }
 
-export function teardown() { map?.remove(); map = null; }
+export function teardown() {
+  map?.remove(); map = null; open = null;
+  marks.clear();
+}

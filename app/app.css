@@ -180,6 +180,7 @@ button.card.records { text-align: left; display: flex; flex-direction: column; g
 .sum-foot > div { background: var(--inner); border-radius: var(--r-inner); padding: 9px 12px; display: flex; flex-direction: column; gap: 3px; }
 .sum-foot b { font: 700 15px/1.2 var(--rounded); color: var(--text, #fff); }
 .sum-foot span { color: var(--muted); font-size: 11px; }
+.sum-foot b i { font-style: normal; }
 .rgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .rcell { background: var(--inner); border-radius: var(--r-inner); padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
 .rcell b { font: 700 17px/1.2 var(--rounded); }
@@ -327,7 +328,14 @@ input:focus { box-shadow: 0 0 0 2px var(--blue); }
 /* ───────── Map: pins as the app draws them (StationPinView) ───────── */
 .map-wrap { position: relative; height: 100vh; height: 100dvh; }
 #map { position: absolute; inset: 0; background: #111; }
-.map-hint { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 12px; z-index: 500; background: rgba(28, 28, 30, .85); border-radius: var(--r-inner); padding: 6px 10px; font-size: 13px; }
+.map-top { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 12px; right: 64px; z-index: 500; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; pointer-events: none; }
+.map-metrics { display: flex; gap: 4px; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 999px;
+  background: rgba(28, 28, 30, .9); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 2px 10px rgba(0, 0, 0, .4); pointer-events: auto; }
+.map-metrics::-webkit-scrollbar { display: none; }
+.map-metrics button { flex: none; border: 0; background: none; color: var(--text); font: 600 13px/1 inherit; font-family: inherit; padding: 8px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.map-metrics button:hover { background: rgba(255, 255, 255, .08); }
+.map-metrics button.on { background: var(--blue); color: #fff; }
+.map-hint { background: rgba(28, 28, 30, .85); border-radius: var(--r-inner); padding: 6px 10px; font-size: 13px; pointer-events: auto; }
 .map-hint:empty { display: none; }
 .map-card {
   position: absolute; z-index: 600; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 92px);
@@ -350,7 +358,15 @@ input:focus { box-shadow: 0 0 0 2px var(--blue); }
 .pin.active { border-width: 2px; border-color: #fff; }
 .pin.saved.loading { color: #fff; border-color: #636366; }
 .pin.nearby { font-size: 11px; padding: 3px 6px; background: rgba(0, 0, 0, .82); border-color: color-mix(in srgb, var(--c) 45%, transparent); }
-.pin.tide { width: 12px; height: 12px; padding: 0; border-radius: 50%; background: var(--c); border: 2px solid #fff; }
+.pin .warrow { vertical-align: -1px; margin-right: 2px; }
+/* NOAA gauges: the same label, marked with a blue dot; a plain dot while loading or without the sensor. */
+.pin.nearby.gauge { padding-left: 14px; }
+.pin.nearby.gauge::before { content: ""; position: absolute; left: 5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: #0A84FF; }
+.pin.gauge:not(.nearby) { width: 9px; height: 9px; padding: 0; border-radius: 50%; background: #0A84FF; border: 1.5px solid rgba(255, 255, 255, .85); opacity: .75; }
+.pin.gauge.loading { animation: gpulse 1.2s ease-in-out infinite; }
+@keyframes gpulse { 50% { opacity: .35; } }
+.mc-chart-h { font-size: 13px; margin-top: 4px; }
+.mc-chart { min-height: 140px; }
 .leaflet-container { font-family: inherit; }
 .leaflet-control-attribution { background: rgba(0, 0, 0, .5) !important; color: #8e8e93 !important; font-size: 9px; }
 .leaflet-control-attribution a { color: #aeaeb2 !important; }
