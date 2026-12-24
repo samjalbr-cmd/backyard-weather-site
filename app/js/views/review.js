@@ -1,13 +1,13 @@
 // Year in Review tab: the station's year as the shareable card, its highlights beside it,
 // and share, save or copy underneath.
 
-import { SOURCES } from "../sources.js?v=202612240200";
-import { colorFor } from "../colors.js?v=202612240200";
-import { temp, precip, day, label as unit } from "../units.js?v=202612240200";
-import { stationRow, wireStationRow, errorCard, loading } from "../ui.js?v=202612240200";
-import { TIP_JAR } from "../store.js?v=202612240200";
-import { SMALL } from "../icons.js?v=202612240200";
-import { shareCard } from "./history.js?v=202612240200";
+import { SOURCES } from "../sources.js?v=202612240230";
+import { colorFor } from "../colors.js?v=202612240230";
+import { temp, precip, day, label as unit } from "../units.js?v=202612240230";
+import { stationRow, wireStationRow, errorCard, loading } from "../ui.js?v=202612240230";
+import { TIP_JAR } from "../store.js?v=202612240230";
+import { SMALL } from "../icons.js?v=202612240230";
+import { shareCard } from "./history.js?v=202612240230";
 
 /** The year under review: this one from November on, otherwise the one just finished. */
 export function reviewYear() {
@@ -44,7 +44,7 @@ export async function render(root, st) {
   root.innerHTML = `${head}
     <div class="review">
       <div class="review-card share-wrap"></div>
-      <div class="review-side">${highlights(rows)}${TIP_JAR ? `<a class="card tip-card" href="${TIP_JAR}" target="_blank" rel="noopener"><span class="tip-ic">${SMALL.coffee}</span><span><b>Enjoying your ${year}?</b><small>Backyard Weather is free with no ads. Tips on Ko-fi keep it that way.</small></span></a>` : ""}</div>
+      <div class="review-side">${highlights(rows)}${TIP_JAR ? `<a class="card tip-card" href="${TIP_JAR}" data-tip><span class="tip-ic">${SMALL.coffee}</span><span><b>Enjoying your ${year}?</b><small>Backyard Weather is free with no ads. Tips on Ko-fi keep it that way.</small></span></a>` : ""}</div>
     </div>`;
   wireStationRow(root);
   shareCard(root.querySelector(".review-card"), st, rows, year);

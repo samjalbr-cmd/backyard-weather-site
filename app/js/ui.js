@@ -1,9 +1,9 @@
 // Pieces every tab shares: the station row, sheets, the station picker and add flow.
 
-import { settings, save, activeStation, addStation, removeStation, setActive } from "./store.js?v=202612240200";
-import { SOURCES, TYPE_LABEL, geocode, stationsNear, resolve, NeedsKeyError } from "./sources.js?v=202612240200";
-import { SMALL } from "./icons.js?v=202612240200";
-import { time } from "./units.js?v=202612240200";
+import { settings, save, activeStation, addStation, removeStation, setActive } from "./store.js?v=202612240230";
+import { SOURCES, TYPE_LABEL, geocode, stationsNear, resolve, NeedsKeyError } from "./sources.js?v=202612240230";
+import { SMALL } from "./icons.js?v=202612240230";
+import { time } from "./units.js?v=202612240230";
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -50,6 +50,19 @@ export function sheet(title, body, { onClose, wide } = {}) {
   document.addEventListener("keydown", onKey);
   document.body.append(wrap);
   return { el: content, close };
+}
+
+// ───────── Tip jar ─────────
+
+/** Ko-fi's own tip panel, in a sheet, so tipping happens on this page (the card checkout may still open its own window). */
+export function openTipJar(url) {
+  const page = url.replace(/\/+$/, "");
+  const { el } = sheet("Leave a Tip", `
+    <p class="tip-intro">Backyard Weather is free, with no ads and no tracking. If it's useful to you, a coffee helps keep it running. Thank you!</p>
+    <div class="tip-frame"><div class="tip-loading">${loading("Opening Ko-fi…")}</div>
+      <iframe src="${page}/?hidefeed=true&widget=true&embed=true&preview=true" title="Tip Backyard Weather on Ko-fi" loading="eager"></iframe></div>
+    <p class="muted small tip-alt">Payments are handled by Ko-fi. <a href="${page}" target="_blank" rel="noopener">Open Ko-fi in a new tab</a> instead.</p>`);
+  el.querySelector("iframe").addEventListener("load", () => el.querySelector(".tip-loading")?.remove());
 }
 
 // ───────── Station list ─────────

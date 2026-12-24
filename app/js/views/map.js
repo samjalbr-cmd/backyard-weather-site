@@ -1,13 +1,13 @@
 // Map tab: your stations, nearby airports and NOAA's gauges, labelled with the chosen metric.
 // Tapping one opens a card with its last 24 hours.
 
-import { settings, setActive, addStation, stationKey } from "../store.js?v=202612240200";
-import { SOURCES, gaugeList, coopsLatest, resolve, TYPE_LABEL, iemCurrents, iemSeries, networkName, STATE_BOUNDS } from "../sources.js?v=202612240200";
-import { colorFor } from "../colors.js?v=202612240200";
-import { deg, fmt, speed, scaleValue, METRICS } from "../units.js?v=202612240200";
-import { esc, loading } from "../ui.js?v=202612240200";
-import { lineChart } from "../charts.js?v=202612240200";
-import { windArrow } from "../icons.js?v=202612240200";
+import { settings, setActive, addStation, stationKey } from "../store.js?v=202612240230";
+import { SOURCES, gaugeList, coopsLatest, resolve, TYPE_LABEL, iemCurrents, iemSeries, networkName, STATE_BOUNDS } from "../sources.js?v=202612240230";
+import { colorFor } from "../colors.js?v=202612240230";
+import { deg, fmt, speed, scaleValue, METRICS } from "../units.js?v=202612240230";
+import { esc, loading } from "../ui.js?v=202612240230";
+import { lineChart } from "../charts.js?v=202612240230";
+import { windArrow } from "../icons.js?v=202612240230";
 
 const NEARBY = "https://xpgs1i3dg2.execute-api.us-east-1.amazonaws.com/prod/public/nearby";
 

@@ -2,13 +2,13 @@
 // records, the daily calendar coloured by a chosen metric, that metric's chart, and the
 // monthly summary for the longer ranges. Up to a year back, free.
 
-import { SOURCES } from "../sources.js?v=202612240200";
-import { colorFor } from "../colors.js?v=202612240200";
-import { calendar, rangeBars, lineChart } from "../charts.js?v=202612240200";
-import { fmt, temp, precip, speed, ymd, day, METRICS, label as unit } from "../units.js?v=202612240200";
-import { stationRow, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612240200";
-import { SMALL } from "../icons.js?v=202612240200";
-import { settings, SITE } from "../store.js?v=202612240200";
+import { SOURCES } from "../sources.js?v=202612240230";
+import { colorFor } from "../colors.js?v=202612240230";
+import { calendar, rangeBars, lineChart } from "../charts.js?v=202612240230";
+import { fmt, temp, precip, speed, ymd, day, METRICS, label as unit } from "../units.js?v=202612240230";
+import { stationRow, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612240230";
+import { SMALL } from "../icons.js?v=202612240230";
+import { settings, SITE } from "../store.js?v=202612240230";
 
 // The ranges on offer. A personal station stays at a month: Weather Underground takes one
 // request per day and limits a key to about 30 a minute, so a year would be 365 requests.

@@ -499,3 +499,9 @@ body[data-tab="map"] .sitefoot { display: none; }
 .tip-card:hover { filter: brightness(1.12); }
 .tip-card span:last-child { display: flex; flex-direction: column; gap: 3px; }
 .tip-card small { color: var(--muted); font-size: 12px; }
+.tip-intro { margin: 0 0 12px; line-height: 1.45; }
+.tip-frame { position: relative; border-radius: 14px; overflow: hidden; background: #f9f9f9; height: min(690px, 70vh); }
+.tip-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+.tip-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #555; }
+.tip-alt { margin: 10px 0 0; text-align: center; }
+.tip-loading .spinner { border-color: rgba(0, 0, 0, .15); border-top-color: #555; }
