@@ -505,3 +505,16 @@ body[data-tab="map"] .sitefoot { display: none; }
 .tip-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #555; }
 .tip-alt { margin: 10px 0 0; text-align: center; }
 .tip-loading .spinner { border-color: rgba(0, 0, 0, .15); border-top-color: #555; }
+
+/* ───────── Chart share buttons ───────── */
+.chart-share { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-left: auto; padding: 0; border: 0; border-radius: 8px;
+  background: none; color: var(--muted); cursor: pointer; }
+.chart-share:hover, .chart-share:focus-visible { color: var(--blue); background: rgba(255, 255, 255, .08); outline: none; }
+.chart-share svg { width: 15px; height: 15px; }
+.card-head .read + .chart-share, .card-head .read ~ .chart-share { margin-left: 4px; }
+.card-head .read { margin-left: auto; }
+.mini-h .chart-share { width: 24px; height: 24px; margin: -4px 0; }
+.mini-h .chart-share svg { width: 13px; height: 13px; }
+.x-tools { display: flex; align-items: center; gap: 8px; }
+.mc-chart-h { display: flex; align-items: center; gap: 8px; }
+.share-preview.wide { max-width: 680px; }

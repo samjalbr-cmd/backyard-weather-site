@@ -2,13 +2,14 @@
 // hours, the readings grid, today's records, then a chart card per metric under HISTORY with
 // the 24H / 7D switch.
 
-import { SOURCES, presentMetrics } from "../sources.js?v=202612240230";
-import { METRICS, fmt, compass, ymd, deg, time, day, scaleValue } from "../units.js?v=202612240230";
-import { colorFor } from "../colors.js?v=202612240230";
-import { lineChart } from "../charts.js?v=202612240230";
-import { SMALL, windArrow } from "../icons.js?v=202612240230";
-import { esc, stationRow, updatedCaption, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612240230";
-import { settings, save } from "../store.js?v=202612240230";
+import { SOURCES, presentMetrics } from "../sources.js?v=202612240900";
+import { METRICS, fmt, compass, ymd, deg, time, day, scaleValue } from "../units.js?v=202612240900";
+import { colorFor } from "../colors.js?v=202612240900";
+import { lineChart } from "../charts.js?v=202612240900";
+import { SMALL, windArrow } from "../icons.js?v=202612240900";
+import { esc, stationRow, updatedCaption, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612240900";
+import { settings, save } from "../store.js?v=202612240900";
+import { shareChart, shareButton, onShare } from "../sharechart.js?v=202612240900";
 
 const c = (metricId, v) => colorFor(METRICS[metricId].scale, scaleValue(metricId, v));
 const TEMP_LIKE = ["temperature", "feelsLike", "dewPoint", "waterTemp"];
@@ -59,6 +60,7 @@ export async function render(root, st, isCurrent) {
   const spark = root.querySelector(".hero-chart");
   if (spark) lineChart(spark, day1.filter((p) => p.t >= now.t - 3 * 3600e3), hero, { mode: "hero", height: 104, tz: st.tz });
 
+  let miniPts = day1;
   const drawMinis = async () => {
     const s = span();
     let pts = day1;
@@ -67,6 +69,7 @@ export async function render(root, st, isCurrent) {
       try { pts = await src.series(st, 7); } catch { pts = day1; }
       if (!isCurrent() || span() !== s) return;
     }
+    miniPts = pts;
     root.querySelectorAll(".mini").forEach((b) => lineChart(b.querySelector(".mini-c"), pts, b.dataset.metric, { mode: "compact", height: 80, tz: st.tz }));
   };
   // The sheet has its own switch; when it changes the range, bring this page into line.
@@ -75,7 +78,10 @@ export async function render(root, st, isCurrent) {
     wireSpan(root, drawMinis);
     drawMinis();
   };
-  root.querySelectorAll(".mini").forEach((b) => b.addEventListener("click", () => openMetric(st, b.dataset.metric, sync)));
+  root.querySelectorAll(".mini").forEach((b) => {
+    b.addEventListener("click", () => openMetric(st, b.dataset.metric, sync));
+    onShare(b.querySelector("[data-share-chart]"), () => shareMetric(st, b.dataset.metric, miniPts, span()));
+  });
   wireSpan(root, drawMinis);
   drawMinis();
 
@@ -142,7 +148,7 @@ function miniCard(m, now) {
   const v = now[METRICS[m].key];
   const val = v == null ? "" : TEMP_LIKE.includes(m) ? `${fmt(m, v, { unit: false })}°` : fmt(m, v);
   return `<button class="card mini" data-metric="${m}">
-    <div class="mini-h">${SMALL[METRICS[m].icon]}<span>${METRICS[m].name}</span><i>${SMALL.expand}</i></div>
+    <div class="mini-h">${SMALL[METRICS[m].icon]}<span>${METRICS[m].name}</span>${shareButton(`Share the ${METRICS[m].name.toLowerCase()} chart`, "span")}<i>${SMALL.expand}</i></div>
     <div class="mini-v" style="color:${c(m, v)}">${val || "&nbsp;"}</div>
     <div class="mini-c"></div>
   </button>`;
@@ -176,11 +182,13 @@ function openMetric(st, metricId, sync) {
   const startSpan = span();
   const s = sheet(m.name, "", { wide: true, onClose: () => { if (span() !== startSpan) sync(); } });
   const draw = async () => {
-    s.el.innerHTML = `<div class="x-top"><div class="x-head"></div>${spanSwitch()}</div><div class="detail-chart">${loading()}</div><div class="drag"></div>`;
+    s.el.innerHTML = `<div class="x-top"><div class="x-head"></div><div class="x-tools">${shareButton()}${spanSwitch()}</div></div><div class="detail-chart">${loading()}</div><div class="drag"></div>`;
     wireSpan(s.el, draw);
     let pts;
     try { pts = await SOURCES[st.type].series(st, span()); } catch (e) { s.el.querySelector(".detail-chart").innerHTML = errorCard(e); return; }
     const latest = [...pts].reverse().find((p) => p[m.key] != null);
+    const shown = span();
+    onShare(s.el.querySelector("[data-share-chart]"), () => shareMetric(st, metricId, pts, shown));
     const when = (t) => (span() === 7 ? `${day(t, st.tz, { weekday: "short", month: "short", day: "numeric" })}, ${time(t, st.tz)}` : time(t, st.tz));
     if (latest) {
       const col = c(metricId, latest[m.key]);
@@ -204,6 +212,17 @@ function openMetric(st, metricId, sync) {
     });
   };
   draw();
+}
+
+/** One metric's chart over the last day or week, as a picture to share. */
+function shareMetric(st, metricId, pts, days) {
+  const m = METRICS[metricId];
+  const latest = [...pts].reverse().find((p) => p[m.key] != null);
+  shareChart({
+    st, title: m.name, period: days === 7 ? "Last 7 days" : "Last 24 hours",
+    value: latest ? fmt(metricId, latest[m.key]) : "", valueColor: latest ? c(metricId, latest[m.key]) : "",
+    draw: (el, h) => lineChart(el, pts, metricId, { mode: "full", height: h, tz: st.tz }),
+  });
 }
 
 function sourceNote(st) {

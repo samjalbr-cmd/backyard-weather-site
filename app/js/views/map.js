@@ -1,13 +1,14 @@
 // Map tab: your stations, nearby airports and NOAA's gauges, labelled with the chosen metric.
 // Tapping one opens a card with its last 24 hours.
 
-import { settings, setActive, addStation, stationKey } from "../store.js?v=202612240230";
-import { SOURCES, gaugeList, coopsLatest, resolve, TYPE_LABEL, iemCurrents, iemSeries, networkName, STATE_BOUNDS } from "../sources.js?v=202612240230";
-import { colorFor } from "../colors.js?v=202612240230";
-import { deg, fmt, speed, scaleValue, METRICS } from "../units.js?v=202612240230";
-import { esc, loading } from "../ui.js?v=202612240230";
-import { lineChart } from "../charts.js?v=202612240230";
-import { windArrow } from "../icons.js?v=202612240230";
+import { settings, setActive, addStation, stationKey } from "../store.js?v=202612240900";
+import { SOURCES, gaugeList, coopsLatest, resolve, TYPE_LABEL, iemCurrents, iemSeries, networkName, STATE_BOUNDS } from "../sources.js?v=202612240900";
+import { colorFor } from "../colors.js?v=202612240900";
+import { deg, fmt, speed, scaleValue, METRICS } from "../units.js?v=202612240900";
+import { esc, loading } from "../ui.js?v=202612240900";
+import { lineChart } from "../charts.js?v=202612240900";
+import { windArrow } from "../icons.js?v=202612240900";
+import { shareChart, shareButton, onShare } from "../sharechart.js?v=202612240900";
 
 const NEARBY = "https://xpgs1i3dg2.execute-api.us-east-1.amazonaws.com/prod/public/nearby";
 
@@ -247,7 +248,14 @@ async function showCard(root, s) {
   const has = (id) => pts.filter((p) => p[KEY[id]] != null).length >= 2;
   const id = [metric, "temperature", "waterLevel", "waterTemp", "wind", "pressure", "humidity"].find(has);
   if (!id) return;
-  card.querySelector(".mc-chart-h").innerHTML = `<b>${METRICS[id].name}</b> <span class="muted">· last 24 hours${id !== metric ? ` · no ${MAP_METRICS[metric].label.toLowerCase()} here` : ""}</span>`;
+  card.querySelector(".mc-chart-h").innerHTML = `<span><b>${METRICS[id].name}</b> <span class="muted">· last 24 hours${id !== metric ? ` · no ${MAP_METRICS[metric].label.toLowerCase()} here` : ""}</span></span>${shareButton()}`;
+  const latest = lastOf(METRICS[id].key);
+  onShare(card.querySelector("[data-share-chart]"), () => shareChart({
+    st, title: METRICS[id].name, period: "Last 24 hours",
+    value: latest ? fmt(id, latest[METRICS[id].key]) : "", valueColor: latest ? colour(id, latest[METRICS[id].key]) : "",
+    hash: s.type === "iem" ? "#/map" : "#/current",
+    draw: (el, h) => lineChart(el, pts, id, { mode: "full", height: h, tz: st.tz }),
+  }));
   lineChart(card.querySelector(".mc-chart"), pts, id, { mode: "full", height: 140, tz: st.tz });
 }
 

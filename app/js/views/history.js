@@ -2,13 +2,14 @@
 // records, the daily calendar coloured by a chosen metric, that metric's chart, and the
 // monthly summary for the longer ranges. Up to a year back, free.
 
-import { SOURCES } from "../sources.js?v=202612240230";
-import { colorFor } from "../colors.js?v=202612240230";
-import { calendar, rangeBars, lineChart } from "../charts.js?v=202612240230";
-import { fmt, temp, precip, speed, ymd, day, METRICS, label as unit } from "../units.js?v=202612240230";
-import { stationRow, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612240230";
-import { SMALL } from "../icons.js?v=202612240230";
-import { settings, SITE } from "../store.js?v=202612240230";
+import { SOURCES } from "../sources.js?v=202612240900";
+import { colorFor } from "../colors.js?v=202612240900";
+import { calendar, rangeBars, lineChart } from "../charts.js?v=202612240900";
+import { fmt, temp, precip, speed, ymd, day, METRICS, label as unit } from "../units.js?v=202612240900";
+import { stationRow, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612240900";
+import { SMALL } from "../icons.js?v=202612240900";
+import { settings, SITE } from "../store.js?v=202612240900";
+import { shareChart, shareButton, onShare, shareActions } from "../sharechart.js?v=202612240900";
 
 // The ranges on offer. A personal station stays at a month: Weather Underground takes one
 // request per day and limits a key to about 30 a minute, so a year would be 365 requests.
@@ -58,7 +59,6 @@ function covered(rows) {
   return drop.length ? rows.map((r) => { const c = { ...r }; drop.forEach((k) => delete c[k]); return c; }) : rows;
 }
 
-const SHARE_ICON = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>`;
 const pills = (st) => `<div class="pill-row"><div class="pills">${rangesFor(st).map(([d, name]) => `<button class="pill${d === DAYS ? " on" : ""}" data-days="${d}">${name}</button>`).join("")}</div></div>`;
 function wirePills(root, st, isCurrent) {
   root.querySelectorAll("[data-days]").forEach((b) => b.addEventListener("click", () => {
@@ -123,7 +123,7 @@ export async function render(root, st, isCurrent) {
       <div class="cal${months.length > 3 ? " many" : ""}"></div>
     </div>
     <div class="card metric-card">
-      <div class="card-head"><span class="card-label metric-title"></span><span class="read"></span></div>
+      <div class="card-head"><span class="card-label metric-title"></span><span class="read"></span>${shareButton()}</div>
       <div class="metric-chart"></div>
     </div>
     ${DAYS > 91 ? `<div class="mtable-slot"></div>` : ""}
@@ -144,6 +144,18 @@ export async function render(root, st, isCurrent) {
     const el = root.querySelector(".metric-chart"), read = root.querySelector(".read");
     const vals = rows.map(cm.value).filter((v) => v != null);
     const avg = vals.length > 1 ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+    const sharePts = rows.filter((r) => cm.value(r) != null).map((r) => ({ t: Date.parse(r.date + "T12:00:00Z"), [cm.key]: cm.value(r), date: r.date }));
+    const shareBtn = root.querySelector(".metric-card [data-share-chart]");
+    const fresh = shareBtn.cloneNode(true);
+    shareBtn.replaceWith(fresh);
+    onShare(fresh, () => shareChart({
+      st, title: cm.title, period: rows.length ? `${short(rows[0].date)} – ${short(rows[rows.length - 1].date)}, ${rows[rows.length - 1].date.slice(0, 4)}` : "",
+      value: avg == null ? "" : `${isRain(cm) ? "" : "Avg "}${show(cm, isRain(cm) ? vals.reduce((a, b) => a + b, 0) : avg)}`,
+      valueColor: avg == null ? "" : colorFor(cm.scale, isRain(cm) ? vals.reduce((a, b) => a + b, 0) / Math.max(1, vals.filter((v) => v >= 0.01).length) : avg),
+      hash: DAYS === 365 ? "#/history/year" : "#/history",
+      draw: (box, h) => (cm.bars ? rangeBars(box, rows, { height: h, avg })
+        : lineChart(box, sharePts, cm.metric, { mode: "full", height: h, tz: "UTC", daily: true, gap: 2.5 * 86400e3, avg: true, marks: false })),
+    }));
     if (cm.bars) {
       rangeBars(el, rows, {
         height: 220, avg, onPick: pick,
@@ -261,9 +273,13 @@ async function openDay(st, r) {
     if (!s.el.isConnected) return;
     const list = ["temperature", "feelsLike", "dewPoint", "humidity", "wind", "pressure", "precipitation", "uv", "solar", "visibility", "waterTemp", "waterLevel"]
       .filter((m) => pts.filter((p) => p[METRICS[m].key] != null).length > 1);
-    box.innerHTML = list.map((m) => `<div class="card day-chart"><div class="card-head"><span class="card-label">${SMALL[METRICS[m].icon]}${METRICS[m].name}</span><span class="read"></span></div><div class="dc"></div></div>`).join("");
+    box.innerHTML = list.map((m) => `<div class="card day-chart"><div class="card-head"><span class="card-label">${SMALL[METRICS[m].icon]}${METRICS[m].name}</span><span class="read"></span>${shareButton(`Share the ${METRICS[m].name.toLowerCase()} chart`)}</div><div class="dc"></div></div>`).join("");
     box.querySelectorAll(".day-chart").forEach((card, i) => {
       const m = list[i], read = card.querySelector(".read");
+      onShare(card.querySelector("[data-share-chart]"), () => shareChart({
+        st, title: METRICS[m].name, period: title, hash: "#/history",
+        draw: (el, h) => lineChart(el, pts, m, { mode: "full", height: h, tz: st.tz }),
+      }));
       lineChart(card.querySelector(".dc"), pts, m, {
         mode: "full", height: 170, tz: st.tz,
         onRead: (p) => { read.innerHTML = p ? `<b style="color:${colorFor(METRICS[m].scale, m === "pressure" ? p[METRICS[m].key] * 33.8639 : p[METRICS[m].key])}">${fmt(m, p[METRICS[m].key])}</b>` : ""; },
@@ -457,40 +473,5 @@ export async function shareCard(wrap, st, rows, year) {
   let canvas;
   try { canvas = await yearCard(st, rows, year); } catch { wrap.innerHTML = `<p class="muted small pad">The picture couldn't be drawn in this browser.</p>`; return; }
   const url = shareLink(st), title = `${year ?? "A year"} in weather at ${shortName(st.name)}`;
-  const blob = (type) => new Promise((res) => canvas.toBlob(res, type, type === "image/jpeg" ? 0.92 : undefined));
-  const fileName = (ext) => `${shortName(st.name).toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${year ?? "year"}.${ext}`;
-  const canShareFiles = !!(navigator.canShare && navigator.canShare({ files: [new File([""], "x.png", { type: "image/png" })] }));
-  wrap.innerHTML = `
-    <img class="share-preview" alt="${title}" src="${canvas.toDataURL("image/jpeg", 0.85)}">
-    <div class="share-actions">
-      ${navigator.share ? `<button class="sa primary" data-do="share">${SHARE_ICON}Share</button>` : ""}
-      <button class="sa" data-do="jpeg">Save JPEG</button>
-      <button class="sa" data-do="png">Save PNG</button>
-      <button class="sa" data-do="link">Copy link</button>
-    </div>`;
-  const flash = (b, msg) => { const was = b.innerHTML; b.textContent = msg; setTimeout(() => (b.innerHTML = was), 1600); };
-  const save = async (type, ext) => {
-    const b = await blob(type);
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(b); a.download = fileName(ext);
-    document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  };
-  wrap.querySelector(".share-actions").addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-do]");
-    if (!b) return;
-    const what = b.dataset.do;
-    if (what === "jpeg") { await save("image/jpeg", "jpg"); flash(b, "Saved"); }
-    else if (what === "png") { await save("image/png", "png"); flash(b, "Saved"); }
-    else if (what === "link") {
-      try { await navigator.clipboard.writeText(url); flash(b, "Copied"); } catch { flash(b, "Couldn't copy"); }
-    } else if (what === "share") {
-      try {
-        if (canShareFiles) {
-          const file = new File([await blob("image/jpeg")], fileName("jpg"), { type: "image/jpeg" });
-          await navigator.share({ files: [file], title, text: `${title}: ${url}` });
-        } else await navigator.share({ title, text: title, url });
-      } catch { /* closed the share sheet */ }
-    }
-  });
+  shareActions(wrap, canvas, { title, url, fileName: (ext) => `${shortName(st.name).toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${year ?? "year"}.${ext}` });
 }
