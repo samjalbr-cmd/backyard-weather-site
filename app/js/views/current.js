@@ -2,14 +2,14 @@
 // hours, the readings grid, today's records, then a chart card per metric under HISTORY with
 // the 24H / 7D switch.
 
-import { SOURCES, presentMetrics } from "../sources.js?v=202612241300";
-import { METRICS, fmt, compass, ymd, deg, time, day, scaleValue } from "../units.js?v=202612241300";
-import { colorFor } from "../colors.js?v=202612241300";
-import { lineChart } from "../charts.js?v=202612241300";
-import { SMALL, windArrow } from "../icons.js?v=202612241300";
-import { esc, stationRow, updatedCaption, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612241300";
-import { settings, save } from "../store.js?v=202612241300";
-import { shareChart, shareButton, onShare } from "../sharechart.js?v=202612241300";
+import { SOURCES, presentMetrics } from "../sources.js?v=202612242045";
+import { METRICS, fmt, compass, ymd, deg, time, day, scaleValue } from "../units.js?v=202612242045";
+import { colorFor } from "../colors.js?v=202612242045";
+import { lineChart } from "../charts.js?v=202612242045";
+import { SMALL, windArrow } from "../icons.js?v=202612242045";
+import { esc, stationRow, updatedCaption, wireStationRow, errorCard, loading, sheet } from "../ui.js?v=202612242045";
+import { settings, save } from "../store.js?v=202612242045";
+import { shareChart, shareButton, onShare } from "../sharechart.js?v=202612242045";
 
 const c = (metricId, v) => colorFor(METRICS[metricId].scale, scaleValue(metricId, v));
 const TEMP_LIKE = ["temperature", "feelsLike", "dewPoint", "waterTemp"];

@@ -9,8 +9,8 @@
 // Tide gauges: NOAA CO-OPS. Personal stations (Weather Underground) are in the iPhone app only.
 // All three answer browsers directly, so the page talks to them with no server in between.
 
-import { settings } from "./store.js?v=202612241300";
-import { ymd } from "./units.js?v=202612241300";
+import { settings } from "./store.js?v=202612242045";
+import { ymd } from "./units.js?v=202612242045";
 
 const C2F = (c) => (c == null ? null : (c * 9) / 5 + 32);
 const num = (v) => {
@@ -592,9 +592,9 @@ function iemPoint(o) {
 export function iemCurrents(state) {
   return cached(`iem:${state}`, 5 * 60e3, async () => {
     // Through our backend, which trims a state's ~700 KB to the fresh stations; straight from
-    // Iowa State if that doesn't answer.
-    const d = await getJSON(`${MESONET}?state=${state}`, { signal: AbortSignal.timeout(5000) })
-      .catch(() => getJSON(`${IEM}/currents.json?state=${state}`));
+    // Iowa State if that doesn't answer in time or says Iowa State didn't answer it.
+    const via = await getJSON(`${MESONET}?state=${state}`, { signal: AbortSignal.timeout(5000) }).catch(() => null);
+    const d = via && !via.error ? via : await getJSON(`${IEM}/currents.json?state=${state}`);
     const cutoff = Date.now() - 2 * 3600e3;
     return (d?.data ?? [])
       .filter((o) => Number.isFinite(o.lat) && Number.isFinite(o.lon) && Date.parse(o.utc_valid) >= cutoff)

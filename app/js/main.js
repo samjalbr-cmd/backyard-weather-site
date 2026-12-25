@@ -1,14 +1,14 @@
 // The shell: tab bar, routing by hash, redraw on settings change and every five minutes.
 
-import { settings, onChange, activeStation, addStation, SITE, TIP_JAR } from "./store.js?v=202612241300";
-import { resolve } from "./sources.js?v=202612241300";
-import { TAB, SMALL } from "./icons.js?v=202612241300";
-import { esc, openAddStation, loading, openTipJar } from "./ui.js?v=202612241300";
-import * as current from "./views/current.js?v=202612241300";
-import * as historyView from "./views/history.js?v=202612241300";
-import * as mapView from "./views/map.js?v=202612241300";
-import * as settingsView from "./views/settings.js?v=202612241300";
-import * as review from "./views/review.js?v=202612241300";
+import { settings, onChange, activeStation, addStation, SITE, TIP_JAR } from "./store.js?v=202612242045";
+import { resolve } from "./sources.js?v=202612242045";
+import { TAB, SMALL } from "./icons.js?v=202612242045";
+import { esc, openAddStation, loading, openTipJar } from "./ui.js?v=202612242045";
+import * as current from "./views/current.js?v=202612242045";
+import * as historyView from "./views/history.js?v=202612242045";
+import * as mapView from "./views/map.js?v=202612242045";
+import * as settingsView from "./views/settings.js?v=202612242045";
+import * as review from "./views/review.js?v=202612242045";
 
 const APP_STORE = "https://apps.apple.com/us/app/backyard-weather-pws/id6759879178";
 
