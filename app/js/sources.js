@@ -6,11 +6,11 @@
 //   daily  { date: "YYYY-MM-DD", highF, lowF, avgF, precipIn, gustMph, humidity, pressureInHg }
 //
 // Airports: api.weather.gov for readings, NOAA's ACIS archive for daily history and records.
-// Tide gauges: NOAA CO-OPS. Personal stations: Weather Underground with the owner's own key.
+// Tide gauges: NOAA CO-OPS. Personal stations (Weather Underground) are in the iPhone app only.
 // All three answer browsers directly, so the page talks to them with no server in between.
 
-import { settings } from "./store.js?v=202612241215";
-import { ymd } from "./units.js?v=202612241215";
+import { settings } from "./store.js?v=202612241300";
+import { ymd } from "./units.js?v=202612241300";
 
 const C2F = (c) => (c == null ? null : (c * 9) / 5 + 32);
 const num = (v) => {
@@ -366,15 +366,14 @@ const WU = "https://api.weather.com/v2/pws";
 export class NeedsKeyError extends Error {}
 
 function wu(path, id, extra = "") {
-  if (!settings.wuKey) throw new NeedsKeyError("Add your Weather Underground API key in Settings to load this station.");
-  return `${WU}/${path}?stationId=${encodeURIComponent(id)}&format=json&units=e&numericPrecision=decimal&apiKey=${encodeURIComponent(settings.wuKey)}${extra}`;
+  // The website takes no API keys; a personal station saved here before is shown as app-only.
+  throw new NeedsKeyError("Personal weather stations are available in the Backyard Weather iPhone app.");
 }
 
 async function wuGet(path, id, extra) {
   try {
     return await getJSON(wu(path, id, extra));
   } catch (e) {
-    if (e.status === 401) throw new NeedsKeyError("Weather Underground didn't accept the API key. Check it in Settings.");
     throw e;
   }
 }

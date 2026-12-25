@@ -1,14 +1,14 @@
 // The shell: tab bar, routing by hash, redraw on settings change and every five minutes.
 
-import { settings, onChange, activeStation, addStation, SITE, TIP_JAR } from "./store.js?v=202612241215";
-import { resolve } from "./sources.js?v=202612241215";
-import { TAB, SMALL } from "./icons.js?v=202612241215";
-import { esc, openAddStation, loading, openTipJar } from "./ui.js?v=202612241215";
-import * as current from "./views/current.js?v=202612241215";
-import * as historyView from "./views/history.js?v=202612241215";
-import * as mapView from "./views/map.js?v=202612241215";
-import * as settingsView from "./views/settings.js?v=202612241215";
-import * as review from "./views/review.js?v=202612241215";
+import { settings, onChange, activeStation, addStation, SITE, TIP_JAR } from "./store.js?v=202612241300";
+import { resolve } from "./sources.js?v=202612241300";
+import { TAB, SMALL } from "./icons.js?v=202612241300";
+import { esc, openAddStation, loading, openTipJar } from "./ui.js?v=202612241300";
+import * as current from "./views/current.js?v=202612241300";
+import * as historyView from "./views/history.js?v=202612241300";
+import * as mapView from "./views/map.js?v=202612241300";
+import * as settingsView from "./views/settings.js?v=202612241300";
+import * as review from "./views/review.js?v=202612241300";
 
 const APP_STORE = "https://apps.apple.com/us/app/backyard-weather-pws/id6759879178";
 
@@ -36,7 +36,7 @@ document.getElementById("sitefoot").innerHTML = `<div class="foot-in">
   <span>© ${new Date().getFullYear()} Backyard Weather</span>
   <span class="foot-links"><a href="${SITE}support.html">Help &amp; Support</a>
   <a href="${SITE}privacy.html">Privacy</a><a href="${APP_STORE}">App Store</a>${TIP_JAR ? `<a class="tip-link" href="${TIP_JAR}" data-tip>${SMALL.coffee}Tip jar</a>` : ""}</span>
-  <span class="muted">Data: National Weather Service, NOAA, Weather Underground</span>
+  <span class="muted">Data: National Weather Service, NOAA, Aviation Weather Center, Iowa State mesonet</span>
 </div>`;
 
 // Tip links open Ko-fi's panel here; a modified click (new tab, say) still goes to Ko-fi.

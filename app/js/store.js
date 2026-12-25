@@ -1,5 +1,5 @@
 // Settings and saved stations, kept in this browser only (localStorage).
-// Nothing here is sent anywhere; the Weather Underground key goes only to api.weather.com.
+// Nothing here is sent anywhere.
 
 const KEY = "bw.web.settings.v1";
 
@@ -14,13 +14,14 @@ const DEFAULTS = {
   units: { temp: "F", speed: "mph", pressure: "inHg", precip: "in", distance: "mi" },
   clock: "12",
   preset: "classic",
-  wuKey: "",
   chartSpan: 1,          // 1 or 7: the 24H / 7D switch over the Current tab's charts
 };
 
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || "{}");
+    // The website no longer takes a Weather Underground key: forget any this browser kept.
+    if ("wuKey" in raw) { delete raw.wuKey; try { localStorage.setItem(KEY, JSON.stringify(raw)); } catch { /* full */ } }
     return { ...DEFAULTS, ...raw, units: { ...DEFAULTS.units, ...(raw.units || {}) } };
   } catch {
     return structuredClone(DEFAULTS);

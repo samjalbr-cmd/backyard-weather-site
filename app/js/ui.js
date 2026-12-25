@@ -1,9 +1,9 @@
 // Pieces every tab shares: the station row, sheets, the station picker and add flow.
 
-import { settings, save, activeStation, addStation, removeStation, setActive } from "./store.js?v=202612241215";
-import { SOURCES, TYPE_LABEL, geocode, stationsNear, resolve, NeedsKeyError } from "./sources.js?v=202612241215";
-import { SMALL } from "./icons.js?v=202612241215";
-import { time } from "./units.js?v=202612241215";
+import { settings, save, activeStation, addStation, removeStation, setActive } from "./store.js?v=202612241300";
+import { SOURCES, TYPE_LABEL, geocode, stationsNear, resolve, NeedsKeyError } from "./sources.js?v=202612241300";
+import { SMALL } from "./icons.js?v=202612241300";
+import { time } from "./units.js?v=202612241300";
 
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -22,7 +22,7 @@ export function wireStationRow(root) {
 export function errorCard(err) {
   const keyIssue = err instanceof NeedsKeyError;
   return `<div class="card note error"><p>${esc(err.message || "Couldn't load this station.")}</p>
-    ${keyIssue ? `<a class="btn" href="#/settings">Open Settings</a>` : `<button class="btn" data-action="retry">Try again</button>`}</div>`;
+    ${keyIssue ? `<a class="btn" href="https://apps.apple.com/us/app/backyard-weather-pws/id6759879178">Get the iPhone app</a>` : `<button class="btn" data-action="retry">Try again</button>`}</div>`;
 }
 
 export function loading(text = "Loading…") {
@@ -92,17 +92,10 @@ export function openStations() {
 
 export function openAddStation() {
   const s = sheet("Add Station", "");
-  let tab = "map";
   const draw = () => {
-    s.el.innerHTML = `
-      <div class="seg" role="tablist">
-        <button class="${tab === "map" ? "on" : ""}" data-tab="map">Airport &amp; Tide</button>
-        <button class="${tab === "pws" ? "on" : ""}" data-tab="pws">PWS</button>
-      </div>
-      <div class="add-body"></div>`;
-    s.el.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { tab = b.dataset.tab; draw(); }));
-    const body = s.el.querySelector(".add-body");
-    tab === "map" ? drawMap(body) : drawPws(body);
+    s.el.innerHTML = `<div class="add-body"></div>
+      <p class="muted small pad">Have your own weather station? Personal stations are in the <a href="https://apps.apple.com/us/app/backyard-weather-pws/id6759879178">Backyard Weather iPhone app</a>.</p>`;
+    drawMap(s.el.querySelector(".add-body"));
   };
 
   const finish = async (type, id, hint) => {
@@ -159,27 +152,6 @@ export function openAddStation() {
         (pos) => near(pos.coords.latitude, pos.coords.longitude, "your location"),
         () => { results.innerHTML = `<p class="muted pad">Location isn't available. Search for a place instead.</p>`; },
         { timeout: 10000 });
-    });
-  };
-
-  const drawPws = (body) => {
-    body.innerHTML = `
-      <p class="muted small">Personal weather stations come from Weather Underground. Enter the station ID
-      (it looks like <code>KILCHICA123</code>). Station owners can get a free API key from their Weather Underground account.</p>
-      <form class="stack">
-        <label>Station ID<input name="id" required placeholder="KILCHICA123" autocapitalize="characters" autocomplete="off" /></label>
-        <label>API key<input name="key" value="${esc(settings.wuKey)}" placeholder="Weather Underground API key" autocomplete="off" /></label>
-        <button class="btn wide" type="submit">Add Station</button>
-        <div class="results"></div>
-      </form>`;
-    const form = body.querySelector("form");
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const id = form.id.value.trim(), key = form.key.value.trim();
-      if (key !== settings.wuKey) { settings.wuKey = key; save(); }
-      const out = form.querySelector(".results");
-      out.innerHTML = loading("Checking the station…");
-      try { await finish("pws", id); } catch (err) { alertRow(out, err); }
     });
   };
 

@@ -1,10 +1,10 @@
-// Settings: stations, units, time, colour theme, the Weather Underground key, and about.
+// Settings: stations, units, time, colour theme, and about.
 
-import { settings, save, SITE, TIP_JAR } from "../store.js?v=202612241215";
-import { PRESETS, scaleGradient } from "../colors.js?v=202612241215";
-import { TYPE_LABEL, clearCache } from "../sources.js?v=202612241215";
-import { esc, openStations, openAddStation } from "../ui.js?v=202612241215";
-import { SMALL } from "../icons.js?v=202612241215";
+import { settings, save, SITE, TIP_JAR } from "../store.js?v=202612241300";
+import { PRESETS, scaleGradient } from "../colors.js?v=202612241300";
+import { TYPE_LABEL } from "../sources.js?v=202612241300";
+import { esc, openStations, openAddStation } from "../ui.js?v=202612241300";
+import { SMALL } from "../icons.js?v=202612241300";
 
 const APP_STORE = "https://apps.apple.com/us/app/backyard-weather-pws/id6759879178";
 
@@ -45,12 +45,6 @@ export function render(root) {
         </button>`).join("")}</div>
     </section>
 
-    <section class="group"><h3>Weather Underground</h3>
-      <div class="card form">
-        <label class="stack-label">API key<input id="wu-key" value="${esc(settings.wuKey)}" placeholder="Needed for PWS stations" autocomplete="off" spellcheck="false" /></label>
-        <p class="muted small">Kept in this browser only and sent only to Weather Underground. Airport and tide stations don't need a key.</p>
-      </div>
-    </section>
 
 
     <section class="group"><h3>About</h3>
@@ -60,7 +54,7 @@ export function render(root) {
         <a class="list-row" href="${SITE}support.html"><span class="row-text"><b>Help &amp; Support</b><small>Questions, and how to reach us</small></span>${SMALL.chevron}</a>
         <a class="list-row" href="${SITE}privacy.html"><span class="row-text"><b>Privacy</b></span>${SMALL.chevron}</a>
       </div>
-      <p class="muted small pad">Data: National Weather Service, NOAA (ACIS and Tides &amp; Currents) and Weather Underground.
+      <p class="muted small pad">Data: National Weather Service, NOAA (ACIS and Tides &amp; Currents), Aviation Weather Center and Iowa State University's mesonet.
       Your stations and settings stay in this browser.</p>
       <button class="link-btn danger" data-reset>Reset this browser's stations and settings</button>
     </section>`;
@@ -73,8 +67,6 @@ export function render(root) {
   root.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => { settings.preset = b.dataset.preset; save(); }));
   root.querySelector("[data-manage]").addEventListener("click", openStations);
   root.querySelector("[data-add]").addEventListener("click", openAddStation);
-  const key = root.querySelector("#wu-key");
-  key.addEventListener("change", () => { settings.wuKey = key.value.trim(); clearCache(); save(); });
   root.querySelector("[data-reset]").addEventListener("click", (e) => {
     if (e.target.dataset.armed) {
       Object.keys(localStorage).filter((k) => k.startsWith("bw.")).forEach((k) => localStorage.removeItem(k));
